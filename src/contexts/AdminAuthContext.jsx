@@ -1,62 +1,75 @@
-import { createContext, useContext, useState, useCallback } from 'react';
-
-const STORAGE_KEY = 'pmvmj-admin-session';
-
-// Placeholder lokal sampai terhubung ke database / backend baru
-const LOCAL_ADMIN_ACCOUNTS = [
-  {
-    id:       1,
-    username: 'superadmin',
-    password: 'pmvmj@admin2025',
-    name:     'Super Admin PMVMJ',
-    role:     'superadmin',
-    status:   'active',
-  },
-];
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
 const AdminAuthContext = createContext(null);
 
 export function AdminAuthProvider({ children }) {
-  const [admin, setAdmin] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [admin, setAdmin]     = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const login = useCallback(async (username, password) => {
-    const cleanUser = username.trim().toLowerCase();
-    const account = LOCAL_ADMIN_ACCOUNTS.find(
-      (a) => a.username === cleanUser && a.password === password
-    );
+  // Pantau status auth Firebase secara realtime
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setAdmin(null);
+        setLoading(false);
+        return;
+      }
 
-    if (!account) {
-      return { success: false, message: 'Username atau password salah.' };
-    }
-    if (account.status === 'inactive') {
-      return { success: false, message: 'Akun Super Admin dinonaktifkan.' };
-    }
+      // Ambil token dengan force refresh agar custom claims terbaru
+      const idTokenResult = await user.getIdTokenResult(true);
+      const role = idTokenResult.claims.role ?? '';
 
-    const session = {
-      id:      account.id,
-      name:    account.name,
-      role:    account.role,
-      loginAt: new Date().toISOString(),
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    setAdmin(session);
-    return { success: true };
+      // Hanya izinkan superadmin masuk ke admin context
+      if (role !== 'superadmin') {
+        setAdmin(null);
+      } else {
+        setAdmin({
+          uid:     user.uid,
+          email:   user.email,
+          name:    user.displayName || 'Super Admin',
+          role,
+          loginAt: new Date().toISOString(),
+        });
+      }
+      setLoading(false);
+    });
+    return unsub;
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+  const login = useCallback(async (email, password) => {
+    try {
+      const credential    = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const idTokenResult = await credential.user.getIdTokenResult(true);
+      const role          = idTokenResult.claims.role ?? '';
+
+      if (role !== 'superadmin') {
+        await signOut(auth);
+        return { success: false, message: 'Akun ini tidak memiliki akses admin.' };
+      }
+      return { success: true };
+    } catch (err) {
+      const msg = err.code === 'auth/invalid-credential'
+        ? 'Email atau password salah.'
+        : err.code === 'auth/too-many-requests'
+        ? 'Terlalu banyak percobaan login. Coba lagi nanti.'
+        : 'Gagal login. Periksa koneksi internet kamu.';
+      return { success: false, message: msg };
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
     setAdmin(null);
   }, []);
 
   return (
-    <AdminAuthContext.Provider value={{ admin, isAuthenticated: !!admin, login, logout }}>
+    <AdminAuthContext.Provider value={{ admin, isAuthenticated: !!admin, loading, login, logout }}>
       {children}
     </AdminAuthContext.Provider>
   );

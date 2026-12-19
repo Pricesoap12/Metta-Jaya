@@ -1,1 +1,0 @@
-import{j as s}from"./motion-DIjRMijV.js";import{d as e}from"./index-C80rh3Tp.js";function u({children:r,className:a,background:o="default",id:n,...t}){const c={default:"bg-[var(--color-background)]",alternate:"bg-[var(--color-surface)]",dark:"bg-zinc-900 dark:bg-zinc-950"};return s.jsx("section",{id:n,className:e("section-padding",c[o],a),...t,children:r})}export{u as S};

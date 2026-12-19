@@ -1,76 +1,105 @@
-import { createContext, useContext, useState, useCallback } from 'react';
-
-const MEMBERS_KEY = 'pmvmj-members';
-const SESSION_KEY = 'pmvmj-member-session';
-
-function loadMembers() {
-  try {
-    const raw = localStorage.getItem(MEMBERS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveMembers(list) {
-  localStorage.setItem(MEMBERS_KEY, JSON.stringify(list));
-}
-
-function loadSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function stripPassword(m) {
-  return {
-    id:        m.id,
-    name:      m.name,
-    email:     m.email,
-    phone:     m.phone     ?? '',
-    birthDate: m.birthDate ?? '',
-    gender:    m.gender    ?? '',
-    role:      m.role      || 'anggota_pmv',
-    status:    m.status    || 'active',
-    joinedAt:  m.joinedAt  ?? '',
-  };
-}
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  updateProfile,
+} from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import {
+  getCollection,
+  getDocument,
+  setDocument,
+  updateDocument,
+  deleteDocument,
+} from '@/lib/firestore';
 
 const MemberAuthContext = createContext(null);
 
+function stripSensitive(m) {
+  const { password, ...safe } = m;
+  return safe;
+}
+
 export function MemberAuthProvider({ children }) {
-  const [member, setMember] = useState(loadSession);
+  const [member, setMember]   = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setMember(null);
+        setLoading(false);
+        return;
+      }
+
+      const idTokenResult = await user.getIdTokenResult(true);
+      const role = idTokenResult.claims.role ?? 'anggota_pmv';
+
+      // Hanya anggota biasa yang masuk member context
+      // (admin/pengurus punya context sendiri)
+      if (role === 'superadmin' || role === 'ketua_umum' || role === 'sekretaris') {
+        setMember(null);
+        setLoading(false);
+        return;
+      }
+
+      // Ambil data profil dari Firestore
+      const profile = await getDocument('members', user.uid);
+      setMember({
+        id:        user.uid,
+        uid:       user.uid,
+        name:      profile?.name  || user.displayName || '',
+        email:     user.email,
+        phone:     profile?.phone     ?? '',
+        birthDate: profile?.birthDate ?? '',
+        gender:    profile?.gender    ?? '',
+        role:      profile?.role      ?? role,
+        status:    profile?.status    ?? 'active',
+        joinedAt:  profile?.joinedAt  ?? '',
+        loginAt:   new Date().toISOString(),
+      });
+      setLoading(false);
+    });
+    return unsub;
+  }, []);
 
   const login = useCallback(async ({ email, password }) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const list = loadMembers();
-    const found = list.find(
-      (m) => m.email?.toLowerCase() === cleanEmail && m.password === password
-    );
+    try {
+      const credential    = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const idTokenResult = await credential.user.getIdTokenResult(true);
+      const role          = idTokenResult.claims.role ?? 'anggota_pmv';
 
-    if (!found) {
-      return { success: false, message: 'Email atau password salah.' };
-    }
-    if (found.status === 'inactive') {
-      return { success: false, message: 'Akun kamu tidak aktif. Hubungi admin.' };
-    }
+      if (role === 'superadmin' || role === 'ketua_umum' || role === 'sekretaris') {
+        await signOut(auth);
+        return { success: false, message: 'Gunakan portal yang sesuai dengan role kamu.' };
+      }
 
-    const session = {
-      ...stripPassword(found),
-      loginAt: new Date().toISOString(),
-    };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    setMember(session);
-    return { success: true };
+      // Cek status aktif dari Firestore
+      const profile = await getDocument('members', credential.user.uid);
+      if (profile?.status === 'inactive') {
+        await signOut(auth);
+        return { success: false, message: 'Akun kamu tidak aktif. Hubungi admin.' };
+      }
+
+      return { success: true };
+    } catch (err) {
+      const msg = err.code === 'auth/invalid-credential'
+        ? 'Email atau password salah.'
+        : err.code === 'auth/too-many-requests'
+        ? 'Terlalu banyak percobaan login. Coba lagi nanti.'
+        : 'Gagal login. Periksa koneksi internet kamu.';
+      return { success: false, message: msg };
+    }
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY);
+  const logout = useCallback(async () => {
+    await signOut(auth);
     setMember(null);
   }, []);
+
+  // ── Admin CRUD anggota ─────────────────────────────────────────────────
 
   const addMemberByAdmin = useCallback(async ({
     name, email, password,
@@ -81,60 +110,63 @@ export function MemberAuthProvider({ children }) {
     if (!password || password.length < 6) {
       return { success: false, message: 'Password minimal 6 karakter.' };
     }
-    const cleanEmail = email.trim().toLowerCase();
-    const list = loadMembers();
-    if (list.some((m) => m.email?.toLowerCase() === cleanEmail)) {
-      return { success: false, message: 'Email sudah terdaftar.' };
-    }
 
-    const id = Math.max(0, ...list.map((m) => Number(m.id) || 0)) + 1;
-    const newMember = {
-      id,
-      name: name.trim(),
-      email: cleanEmail,
-      password,
-      phone,
-      birthDate,
-      gender,
-      role,
-      status,
-      joinedAt,
-      createdAt: new Date().toISOString(),
-    };
-    saveMembers([newMember, ...list]);
-    return { success: true, id };
+    try {
+      // Buat akun Firebase Auth
+      const credential = await createUserWithEmailAndPassword(
+        auth,
+        email.trim().toLowerCase(),
+        password
+      );
+      const uid = credential.user.uid;
+
+      // Update display name
+      await updateProfile(credential.user, { displayName: name.trim() });
+
+      // Simpan profil ke Firestore dengan UID sebagai document ID
+      await setDocument('members', uid, {
+        name:      name.trim(),
+        email:     email.trim().toLowerCase(),
+        phone,
+        birthDate,
+        gender,
+        role,
+        status,
+        joinedAt,
+      });
+
+      return { success: true, id: uid };
+    } catch (err) {
+      const msg = err.code === 'auth/email-already-in-use'
+        ? 'Email sudah terdaftar.'
+        : err.code === 'auth/invalid-email'
+        ? 'Format email tidak valid.'
+        : err.message;
+      return { success: false, message: msg };
+    }
   }, []);
 
-  const updateMemberByAdmin = useCallback(async (id, patch) => {
-    const list = loadMembers();
-    const exists = list.some((m) => String(m.id) === String(id));
-    if (!exists) {
-      return { success: false, message: 'Anggota tidak ditemukan.' };
-    }
-    const next = list.map((m) => {
-      if (String(m.id) !== String(id)) return m;
-      const updated = { ...m, ...patch };
-      if (!patch.password) updated.password = m.password;
-      return updated;
-    });
-    saveMembers(next);
-    return { success: true };
+  const updateMemberByAdmin = useCallback(async (uid, patch) => {
+    // Jangan izinkan update password via Firestore
+    const { password, ...safePatch } = patch;
+    return updateDocument('members', uid, safePatch);
   }, []);
 
-  const removeMemberByAdmin = useCallback(async (id) => {
-    const list = loadMembers();
-    saveMembers(list.filter((m) => String(m.id) !== String(id)));
-    return { success: true };
+  const removeMemberByAdmin = useCallback(async (uid) => {
+    // Hapus data Firestore (Auth user tetap ada tapi tidak bisa login ke portal)
+    return deleteDocument('members', uid);
   }, []);
 
   const getMembers = useCallback(async () => {
-    return loadMembers().map(stripPassword);
+    const list = await getCollection('members', 'name');
+    return list.map(stripSensitive);
   }, []);
 
   return (
     <MemberAuthContext.Provider value={{
       member,
       isLoggedIn: !!member,
+      loading,
       login,
       logout,
       addMemberByAdmin,

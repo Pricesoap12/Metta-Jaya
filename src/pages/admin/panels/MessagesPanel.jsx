@@ -3,32 +3,32 @@ import { Mail, MailOpen, Trash2, RefreshCw, Loader2, Inbox } from 'lucide-react'
 import { AdminModal } from '../components/AdminModal';
 
 export function MessagesPanel({ messages }) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
-  const [selected, setSelected] = useState(null);
+  // messages.items sudah realtime dari Firestore via SiteContentContext
+  const items = messages.items ?? [];
+  const [loading,      setLoading]      = useState(false);
+  const [filter,       setFilter]       = useState('all');
+  const [selected,     setSelected]     = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [busyId, setBusyId] = useState(null);
+  const [busyId,       setBusyId]       = useState(null);
+
+  // Sinkronkan selected jika items berubah (realtime update)
+  useEffect(() => {
+    if (selected) {
+      const updated = items.find((m) => m.id === selected.id);
+      if (updated) setSelected(updated);
+    }
+  }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchMessages = useCallback(async () => {
     setLoading(true);
-    const data = await messages.getAll();
-    setItems(data);
+    await messages.getAll();
     setLoading(false);
   }, [messages]);
-
-  useEffect(() => {
-    fetchMessages();
-  }, [fetchMessages]);
 
   const toggleStatus = async (msg) => {
     const nextStatus = msg.status === 'unread' ? 'read' : 'unread';
     setBusyId(msg.id);
-    const res = await messages.updateStatus(msg.id, nextStatus);
-    if (res.success) {
-      setItems((prev) => prev.map((m) => (m.id === msg.id ? { ...m, status: nextStatus } : m)));
-      if (selected?.id === msg.id) setSelected((p) => ({ ...p, status: nextStatus }));
-    }
+    await messages.updateStatus(msg.id, nextStatus);
     setBusyId(null);
   };
 
@@ -36,20 +36,15 @@ export function MessagesPanel({ messages }) {
     setSelected(msg);
     if (msg.status === 'unread') {
       await messages.updateStatus(msg.id, 'read');
-      setItems((prev) => prev.map((m) => (m.id === msg.id ? { ...m, status: 'read' } : m)));
-      setSelected((p) => (p ? { ...p, status: 'read' } : p));
     }
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setBusyId(deleteTarget.id);
-    const res = await messages.remove(deleteTarget.id);
+    await messages.remove(deleteTarget.id);
     setBusyId(null);
-    if (res.success) {
-      setItems((prev) => prev.filter((m) => m.id !== deleteTarget.id));
-      if (selected?.id === deleteTarget.id) setSelected(null);
-    }
+    if (selected?.id === deleteTarget.id) setSelected(null);
     setDeleteTarget(null);
   };
 

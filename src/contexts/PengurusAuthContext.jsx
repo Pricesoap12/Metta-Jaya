@@ -1,136 +1,114 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import {
+  addDocument,
+  getCollection,
+  updateDocument,
+  deleteDocument,
+} from '@/lib/firestore';
 
-const SESSION_KEY  = 'pmvmj-pengurus-session';
-const REQUESTS_KEY = 'pmvmj-member-requests';
-
-// Placeholder lokal sampai terhubung ke database / backend baru
-const LOCAL_PENGURUS_ACCOUNTS = [
-  {
-    id:       1,
-    username: 'ketua.umum',
-    password: 'pmvmj@ketua2025',
-    name:     'Ketua Umum PMVMJ',
-    role:     'ketua_umum',
-    avatar:   'KU',
-    status:   'active',
-  },
-  {
-    id:       2,
-    username: 'sekretaris',
-    password: 'pmvmj@sekretaris2025',
-    name:     'Sekretaris PMVMJ',
-    role:     'sekretaris',
-    avatar:   'SK',
-    status:   'active',
-  },
-];
-
-function loadRequests() {
-  try {
-    const raw = localStorage.getItem(REQUESTS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveRequests(list) {
-  localStorage.setItem(REQUESTS_KEY, JSON.stringify(list));
-}
+const PENGURUS_ROLES = ['ketua_umum', 'sekretaris'];
 
 const PengurusAuthContext = createContext(null);
 
 export function PengurusAuthProvider({ children }) {
-  const [pengurus, setPengurus] = useState(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [pengurus, setPengurus] = useState(null);
+  const [loading, setLoading]   = useState(true);
 
-  const login = useCallback(async (username, password) => {
-    const cleanUser = username.trim().toLowerCase();
-    const account = LOCAL_PENGURUS_ACCOUNTS.find(
-      (a) => a.username === cleanUser && a.password === password
-    );
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setPengurus(null);
+        setLoading(false);
+        return;
+      }
 
-    if (!account) {
-      return { success: false, message: 'Username atau password salah.' };
-    }
-    if (account.status === 'inactive') {
-      return { success: false, message: 'Akun pengurus ini tidak aktif.' };
-    }
+      const idTokenResult = await user.getIdTokenResult(true);
+      const role = idTokenResult.claims.role ?? '';
 
-    const session = {
-      id:      account.id,
-      name:    account.name,
-      role:    account.role,
-      avatar:  account.avatar,
-      loginAt: new Date().toISOString(),
-    };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    setPengurus(session);
-    return { success: true };
+      if (!PENGURUS_ROLES.includes(role)) {
+        setPengurus(null);
+      } else {
+        setPengurus({
+          uid:     user.uid,
+          email:   user.email,
+          name:    user.displayName || role,
+          role,
+          avatar:  user.displayName?.charAt(0)?.toUpperCase() ?? 'P',
+          loginAt: new Date().toISOString(),
+        });
+      }
+      setLoading(false);
+    });
+    return unsub;
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY);
+  const login = useCallback(async (email, password) => {
+    try {
+      const credential    = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const idTokenResult = await credential.user.getIdTokenResult(true);
+      const role          = idTokenResult.claims.role ?? '';
+
+      if (!PENGURUS_ROLES.includes(role)) {
+        await signOut(auth);
+        return { success: false, message: 'Akun ini tidak memiliki akses pengurus.' };
+      }
+      return { success: true };
+    } catch (err) {
+      const msg = err.code === 'auth/invalid-credential'
+        ? 'Email atau password salah.'
+        : err.code === 'auth/too-many-requests'
+        ? 'Terlalu banyak percobaan login. Coba lagi nanti.'
+        : 'Gagal login. Periksa koneksi internet kamu.';
+      return { success: false, message: msg };
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
     setPengurus(null);
   }, []);
 
   const isKetua      = pengurus?.role === 'ketua_umum';
   const isSekretaris = pengurus?.role === 'sekretaris';
 
+  // ── Member requests (pengajuan anggota) ────────────────────────────────
   const submitRequest = useCallback(async (req) => {
-    const list = loadRequests();
-    const id = Math.max(0, ...list.map((r) => Number(r.id) || 0)) + 1;
-    const item = {
-      id,
+    return addDocument('member_requests', {
       type:        req.type,
       memberData:  req.memberData  ?? null,
       memberId:    req.memberId    ?? null,
       memberName:  req.memberName  ?? '',
       reason:      req.reason      ?? '',
       status:      'pending',
-      submittedBy: 'sekretaris',
-      submittedAt: new Date().toISOString(),
+      submittedBy: pengurus?.role ?? 'sekretaris',
       reviewedAt:  null,
       reviewNote:  '',
-    };
-    saveRequests([item, ...list]);
-    return { success: true, id };
-  }, []);
+    });
+  }, [pengurus]);
 
   const getRequests = useCallback(async () => {
-    return loadRequests();
+    return getCollection('member_requests', 'createdAt');
   }, []);
 
   const approveRequest = useCallback(async (id) => {
-    const list = loadRequests();
-    let updatedItem = null;
-    const next = list.map((r) => {
-      if (r.id !== id) return r;
-      updatedItem = { ...r, status: 'approved', reviewedAt: new Date().toISOString() };
-      return updatedItem;
+    return updateDocument('member_requests', id, {
+      status:     'approved',
+      reviewedAt: new Date().toISOString(),
     });
-    if (!updatedItem) {
-      return { success: false, message: 'Permohonan tidak ditemukan.' };
-    }
-    saveRequests(next);
-    return { success: true, request: updatedItem };
   }, []);
 
   const rejectRequest = useCallback(async (id, note = '') => {
-    const list = loadRequests();
-    const next = list.map((r) => (
-      r.id === id
-        ? { ...r, status: 'rejected', reviewedAt: new Date().toISOString(), reviewNote: note }
-        : r
-    ));
-    saveRequests(next);
-    return { success: true };
+    return updateDocument('member_requests', id, {
+      status:     'rejected',
+      reviewedAt: new Date().toISOString(),
+      reviewNote: note,
+    });
   }, []);
 
   return (
@@ -139,6 +117,7 @@ export function PengurusAuthProvider({ children }) {
       isAuthenticated: !!pengurus,
       isKetua,
       isSekretaris,
+      loading,
       login,
       logout,
       submitRequest,

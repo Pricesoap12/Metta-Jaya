@@ -31,19 +31,15 @@ export default defineConfig({
   },
 
   build: {
-    // Output directory for GitHub Pages
     outDir: 'dist',
-
-    // Generate source maps for easier debugging
     sourcemap: false,
-
-    // Rollup options for cleaner chunk splitting
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         manualChunks: {
-          // Split vendor dependencies into a separate chunk
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          motion: ['framer-motion'],
+          vendor:   ['react', 'react-dom', 'react-router-dom'],
+          motion:   ['framer-motion'],
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
         },
       },
     },

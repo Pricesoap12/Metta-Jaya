@@ -5,9 +5,9 @@ import { useMemberAuth }  from '@/contexts/MemberAuthContext';
 /**
  * useAdminStore
  *
- * Unified store hook for Admin & Pengurus dashboards.
- * Delegates content slices to SiteContentContext (local persistence + static defaults)
- * and loads member summaries from MemberAuthContext.
+ * Unified store hook untuk Admin & Pengurus dashboards.
+ * Menggabungkan SiteContentContext (Firestore realtime) dan
+ * MemberAuthContext (Firebase Auth + Firestore members).
  */
 export function useAdminStore() {
   const content = useSiteContent();
@@ -25,22 +25,22 @@ export function useAdminStore() {
   }, [refreshUsers]);
 
   return {
-    loading: content.loading,
-    dbConnected: content.dbConnected,
+    loading:        content.loading,
+    dbConnected:    content.dbConnected,
     refreshContent: content.refreshContent,
-    hero: content.hero,
-    news: content.news,
-    events: content.events,
-    gallery: content.gallery,
-    activities: content.activities,
-    timeline: content.timeline,
-    messages: content.messages,
+    hero:           content.hero,
+    news:           content.news,
+    events:         content.events,
+    gallery:        content.gallery,
+    activities:     content.activities,
+    timeline:       content.timeline,
+    messages:       content.messages,
     users: {
-      items: memberUsers,
+      items:   memberUsers,
       refresh: refreshUsers,
-      add: addMemberByAdmin,
-      update: updateMemberByAdmin,
-      remove: removeMemberByAdmin,
+      add:     addMemberByAdmin,
+      update:  updateMemberByAdmin,
+      remove:  removeMemberByAdmin,
     },
   };
 }

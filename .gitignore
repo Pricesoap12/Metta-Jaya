@@ -1,1 +1,5 @@
 node_modules/
+*adminsdk*.json
+.env.local
+set-claims.mjs
+dist/
