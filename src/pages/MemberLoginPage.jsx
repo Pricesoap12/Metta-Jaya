@@ -351,7 +351,9 @@ export default function MemberLoginPage() {
           <div className="px-8 pt-8 pb-6 text-center border-b border-white/10">
             <img src={pmvmjGif} alt="Logo PMVMJ" className="w-14 h-14 object-contain mx-auto mb-4 rounded-xl" />
             <h1 className="text-xl font-bold text-white">PMVMJ</h1>
-            <p className="text-sm text-white/40 mt-1">Portal Anggota PMV</p>
+            <p className="text-sm text-white/40 mt-1 italic">
+              "Pikiran adalah segalanya. Apa yang kamu pikirkan, itulah kamu."
+            </p>
           </div>
           <div className="px-8 py-7">
             {isLoggedIn ? <MemberPortal /> : <LoginForm />}

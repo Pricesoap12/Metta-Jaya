@@ -8,7 +8,7 @@ export default function PengurusLoginPage() {
   const { login } = usePengurusAuth();
   const navigate  = useNavigate();
 
-  const [form, setForm]     = useState({ username: '', password: '' });
+  const [form, setForm]     = useState({ email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [error, setError]   = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,12 +20,12 @@ export default function PengurusLoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.username || !form.password) {
-      setError('Username dan password wajib diisi.');
+    if (!form.email || !form.password) {
+      setError('Email dan password wajib diisi.');
       return;
     }
     setLoading(true);
-    const result = await login(form.username, form.password);
+    const result = await login(form.email, form.password);
     setLoading(false);
     if (result.success) {
       navigate('/pengurus/dashboard', { replace: true });
@@ -54,7 +54,9 @@ export default function PengurusLoginPage() {
               <span className="text-xs font-semibold text-emerald-400">Portal Pengurus</span>
             </div>
             <h1 className="text-xl font-bold text-white">PMVMJ</h1>
-            <p className="text-sm text-white/40 mt-1">Login untuk Ketua Umum & Sekretaris</p>
+            <p className="text-sm text-white/40 mt-1 italic">
+              "Seribu lilin dapat dinyalakan dari satu lilin,<br />dan lilin itu tidak akan redup."
+            </p>
           </div>
 
           {/* Body */}
@@ -66,20 +68,20 @@ export default function PengurusLoginPage() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Username */}
+              {/* Email */}
               <div>
                 <label className="block text-xs font-medium text-white/60 uppercase tracking-wider mb-1.5">
-                  Username
+                  Email
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                   <input
-                    type="text"
-                    name="username"
-                    value={form.username}
+                    type="email"
+                    name="email"
+                    value={form.email}
                     onChange={handleChange}
-                    placeholder="ketua.umum / sekretaris"
-                    autoComplete="username"
+                    placeholder="email@kamu.com"
+                    autoComplete="email"
                     className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-white/25 focus:outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/30 transition"
                   />
                 </div>

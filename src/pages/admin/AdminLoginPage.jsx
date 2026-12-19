@@ -7,7 +7,7 @@ export default function AdminLoginPage() {
   const { login } = useAdminAuth();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ username: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -19,12 +19,12 @@ export default function AdminLoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.username || !form.password) {
-      setError('Username dan password wajib diisi.');
+    if (!form.email || !form.password) {
+      setError('Email dan password wajib diisi.');
       return;
     }
     setLoading(true);
-    const result = await login(form.username, form.password);
+    const result = await login(form.email, form.password);
     setLoading(false);
     if (result.success) {
       navigate('/admin/dashboard', { replace: true });
@@ -49,7 +49,9 @@ export default function AdminLoginPage() {
               <Shield className="w-8 h-8 text-neutral-900" />
             </div>
             <h1 className="text-2xl font-bold text-white">Admin Panel</h1>
-            <p className="text-sm text-neutral-400 mt-1">PMVMJ — Super Admin</p>
+            <p className="text-sm text-neutral-400 mt-1 italic">
+              "Kedamaian datang dari dalam diri.<br />Jangan mencarinya di luar."
+            </p>
           </div>
 
           {/* Error */}
@@ -62,20 +64,20 @@ export default function AdminLoginPage() {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Username */}
+            {/* Email */}
             <div>
               <label className="block text-sm font-medium text-neutral-300 mb-1.5">
-                Username
+                Email
               </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" />
                 <input
-                  type="text"
-                  name="username"
-                  value={form.username}
+                  type="email"
+                  name="email"
+                  value={form.email}
                   onChange={handleChange}
-                  placeholder="superadmin"
-                  autoComplete="username"
+                  placeholder="email@kamu.com"
+                  autoComplete="email"
                   className="w-full bg-neutral-700/50 border border-neutral-600 rounded-lg pl-10 pr-4 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
                 />
               </div>
@@ -126,7 +128,7 @@ export default function AdminLoginPage() {
           </form>
 
           <p className="text-center text-xs text-neutral-600 mt-6">
-            Akses terbatas — hanya untuk Super Admin PMVMJ
+            "Jangan tinggal di masa lalu, jangan bermimpi tentang masa depan,<br />pusatkan pikiran pada saat ini."
           </p>
         </div>
 
