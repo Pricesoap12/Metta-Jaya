@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Primary Meta -->
+    <title>PMVMJ — Persaudaraan Muda Mudi Vihara Metta Jaya</title>
+    <meta name="description" content="Website resmi Persaudaraan Muda Mudi Vihara Metta Jaya (PMVMJ). Organisasi pemuda Buddhis yang aktif, kreatif, dan penuh semangat." />
+    <meta name="keywords" content="PMVMJ, Vihara Metta Jaya, pemuda buddhis, organisasi pemuda, Buddhist youth" />
+    <meta name="author" content="PMVMJ" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.pmvmettajaya.my.id/" />
+    <meta property="og:title" content="PMVMJ — Persaudaraan Muda Mudi Vihara Metta Jaya" />
+    <meta property="og:description" content="Website resmi Persaudaraan Muda Mudi Vihara Metta Jaya." />
+
+    <!-- Theme color for mobile browsers -->
+    <meta name="theme-color" content="#f59e0b" />
+
+    <!--
+      GitHub Pages SPA redirect handler.
+      Decodes the path encoded by 404.html and replaces the URL
+      so React Router receives the correct path on first load.
+    -->
+    <script>
+      (function(l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search.slice(1).split('&').map(function(s) {
+            return s.replace(/~and~/g, '&');
+          }).join('?');
+          window.history.replaceState(null, null,
+            l.pathname.slice(0, -1) + decoded + l.hash
+          );
+        }
+      }(window.location));
+    </script>
+
+    <!-- Preconnect for Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-C80rh3Tp.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor-CrDmBFwH.js">
+    <link rel="modulepreload" crossorigin href="/assets/motion-DIjRMijV.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-C7OH1nYY.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

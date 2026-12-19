@@ -1,0 +1,294 @@
+{
+  "site": {
+    "name": "PMVMJ",
+    "fullName": "Persaudaraan Muda Mudi Vihara Metta Jaya",
+    "tagline": "Growing Together, Creating Together",
+    "slogan": "Metta Jaya, Glorify Metta",
+    "description": "An active, creative, and spirited Buddhist youth organization from Vihara Metta Jaya."
+  },
+
+  "nav": {
+    "home": "Home",
+    "about": "About Us",
+    "news": "News",
+    "events": "Events",
+    "gallery": "Gallery",
+    "contact": "Contact",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu"
+  },
+
+  "theme": {
+    "toggleLight": "Switch to light mode",
+    "toggleDark": "Switch to dark mode"
+  },
+
+  "language": {
+    "switch": "Ganti ke Bahasa Indonesia",
+    "current": "English"
+  },
+
+  "home": {
+    "hero": {
+      "slide1": {
+        "badge": "Welcome to PMVMJ",
+        "title": "Metta Jaya,",
+        "subtitle": "Glorify Metta",
+        "description": "An active, creative, and spirited Buddhist youth organization from Vihara Metta Jaya.",
+        "cta": "Get to Know Us",
+        "ctaSecondary": "View Events"
+      },
+      "slide2": {
+        "badge": "Growing Together",
+        "title": "Learn, Create,",
+        "subtitle": "Share with Love",
+        "description": "A home for Buddhist youth to grow together through Dhamma values and contribute to the community.",
+        "cta": "About Us",
+        "ctaSecondary": "View Gallery"
+      },
+      "slide3": {
+        "badge": "Join Us",
+        "title": "Be Part of",
+        "subtitle": "The PMVMJ Family",
+        "description": "With us, Buddhist youth grow in brotherhood, creativity, and dedication to others.",
+        "cta": "Contact Us",
+        "ctaSecondary": "Latest News"
+      },
+      "prevSlide": "Previous slide",
+      "nextSlide": "Next slide",
+      "goToSlide": "Go to slide {{number}}"
+    },
+    "welcome": {
+      "title": "Welcome to PMVMJ",
+      "description": "Persaudaraan Muda Mudi Vihara Metta Jaya is a home for Buddhist youth to learn, create, and contribute to the community, grounded in the values of the Dhamma.",
+      "stat1Label": "Founded",
+      "stat2Label": "Active Members",
+      "stat3Label": "Activities/Year"
+    },
+    "about": {
+      "badge": "About Us",
+      "title": "Getting to Know PMVMJ",
+      "description": "PMVMJ stands as a youth organization rooted in the values of the Buddha Dhamma, nurturing young people of character, creativity, and community service.",
+      "readMore": "Read More"
+    },
+    "activities": {
+      "badge": "Our Programs",
+      "title": "Featured Activities",
+      "description": "Various programs and activities we run to develop youth and contribute to the community.",
+      "viewAll": "View All Activities"
+    },
+    "news": {
+      "badge": "News",
+      "title": "Latest News",
+      "description": "Stay up to date with the latest activities and programs from PMVMJ.",
+      "viewAll": "All News"
+    },
+    "events": {
+      "badge": "Agenda",
+      "title": "Upcoming Events",
+      "description": "Don't miss PMVMJ's upcoming activities and programs.",
+      "countdown": "Countdown",
+      "learnMore": "Learn More",
+      "noUpcoming": "No upcoming events yet."
+    },
+    "gallery": {
+      "badge": "Gallery",
+      "title": "Moments Together",
+      "description": "Documentation of activities and beautiful memories with the PMVMJ family.",
+      "viewAll": "View All Photos"
+    },
+    "join": {
+      "badge": "Join Us",
+      "title": "Be Part of the PMVMJ Family",
+      "description": "We welcome every Buddhist youth who wants to grow, develop, and contribute. Together, let us live the spirit of Metta Jaya.",
+      "cta": "Contact Us",
+      "ctaSecondary": "Learn More"
+    }
+  },
+
+  "about": {
+    "title": "About PMVMJ",
+    "subtitle": "Getting to Know Persaudaraan Muda Mudi Vihara Metta Jaya",
+    "description": "PMVMJ stands as a youth organization rooted in the values of the Buddha Dhamma.",
+    "history": {
+      "badge": "History",
+      "title": "Our Journey",
+      "description": "PMVMJ was born from the spirit of Vihara Metta Jaya's youth who wanted to gather, learn together, and make a real contribution to the community. Since its founding, we have grown into a warm and spirited brotherhood.",
+      "paragraph2": "With the guidance of elders and the support of all members, PMVMJ has organized various activities from Buddhist holy day celebrations to social services, from educational programs to arts and culture."
+    },
+    "vision": {
+      "badge": "Vision",
+      "title": "Vision",
+      "description": "To become an outstanding, empowered, and community-benefiting Buddhist youth organization."
+    },
+    "mission": {
+      "badge": "Mission",
+      "title": "Mission",
+      "description": "Nurturing Buddhist youth of strong character, compassion, and dedication grounded in the Buddha Dhamma.",
+      "items": [
+        "Nurture youth of character grounded in the Dhamma",
+        "Organize educational, creative, and beneficial activities",
+        "Strengthen brotherhood among members and the community",
+        "Preserve the noble values of the Buddha Dhamma in daily life",
+        "Actively contribute to social and community activities"
+      ]
+    },
+    "values": {
+      "badge": "Values",
+      "title": "Our Values",
+      "metta": {
+        "title": "Metta (Loving-Kindness)",
+        "description": "Practicing sincere love and goodwill toward all beings without exception."
+      },
+      "karuna": {
+        "title": "Karuna (Compassion)",
+        "description": "Being sensitive to the suffering of others and present to ease their burdens."
+      },
+      "mudita": {
+        "title": "Mudita (Sympathetic Joy)",
+        "description": "Rejoicing in the happiness and success of others."
+      },
+      "upekkha": {
+        "title": "Upekkha (Equanimity)",
+        "description": "Maintaining mental balance in the face of life's joys and sorrows."
+      }
+    },
+    "timeline": {
+      "badge": "Journey",
+      "title": "Timeline"
+    },
+    "structure": {
+      "badge": "Organization",
+      "title": "Organizational Structure",
+      "description": "Detailed organizational structure will be available soon."
+    }
+  },
+
+  "news": {
+    "title": "News",
+    "subtitle": "Latest information and updates from PMVMJ",
+    "featured": "Featured Article",
+    "readMore": "Read More",
+    "noNews": "No news available yet.",
+    "backToNews": "Back to News",
+    "publishedOn": "Published on",
+    "by": "by",
+    "notFoundTitle": "Article Not Found",
+    "notFoundDesc": "The article you are looking for is unavailable or has been removed.",
+    "search": "Search news...",
+    "allCategories": "All Categories",
+    "noResults": "No news matching your search.",
+    "pagination": {
+      "prev": "Previous",
+      "next": "Next",
+      "of": "of"
+    }
+  },
+
+  "events": {
+    "title": "Events",
+    "subtitle": "PMVMJ programs and activities",
+    "upcoming": "Upcoming Events",
+    "past": "Past Events",
+    "noEvents": "No events available yet.",
+    "noPastEvents": "No past events yet.",
+    "register": "Register Now",
+    "details": "Event Details",
+    "date": "Date",
+    "time": "Time",
+    "location": "Location",
+    "status": {
+      "upcoming": "Upcoming",
+      "ongoing": "Ongoing",
+      "past": "Completed",
+      "cancelled": "Cancelled"
+    }
+  },
+
+  "gallery": {
+    "title": "Gallery",
+    "subtitle": "Documentation of PMVMJ activities and moments",
+    "noPhotos": "No photos available yet.",
+    "viewAll": "View All",
+    "allCategories": "All",
+    "zoom": "Zoom",
+    "close": "Close",
+    "prev": "Previous",
+    "next": "Next"
+  },
+
+  "contact": {
+    "title": "Contact",
+    "subtitle": "Reach out to us for more information",
+    "social": {
+      "title": "Social Media",
+      "description": "Follow us on social media for the latest updates."
+    },
+    "email": {
+      "title": "Email",
+      "description": "Send a message via email for official inquiries."
+    },
+    "location": {
+      "title": "Location",
+      "description": "Visit us at Vihara Metta Jaya.",
+      "address": "Vihara Metta Jaya",
+      "mapPlaceholder": "Map will be displayed here"
+    },
+    "form": {
+      "title": "Send a Message",
+      "description": "Have a question or want to get to know PMVMJ better? Send us a message using the form below.",
+      "name": "Full Name",
+      "namePlaceholder": "Enter your name",
+      "email": "Email Address",
+      "emailPlaceholder": "Enter your email",
+      "subject": "Subject",
+      "subjectPlaceholder": "Your message topic",
+      "message": "Message",
+      "messagePlaceholder": "Write your message here...",
+      "send": "Send Message",
+      "sending": "Sending...",
+      "success": "Message sent successfully. Thank you!",
+      "error": "An error occurred. Please try again."
+    },
+    "info": {
+      "title": "Contact Information",
+      "address": "Address",
+      "email": "Email",
+      "social": "Social Media"
+    }
+  },
+
+  "footer": {
+    "tagline": "Growing Together, Creating Together",
+    "slogan": "Metta Jaya, Glorify Metta",
+    "description": "An active, creative, and spirited Buddhist youth organization from Vihara Metta Jaya.",
+    "quickLinks": "Quick Links",
+    "followUs": "Follow Us",
+    "copyright": "© {{year}} PMVMJ — Persaudaraan Muda Mudi Vihara Metta Jaya.",
+    "builtWith": "Built with ❤ for PMVMJ"
+  },
+
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "notFound": "Page not found",
+    "backHome": "Back to Home",
+    "learnMore": "Learn More",
+    "seeAll": "See All",
+    "close": "Close",
+    "open": "Open",
+    "search": "Search",
+    "submit": "Submit",
+    "readMore": "Read More",
+    "viewAll": "View All",
+    "comingSoon": "Coming Soon",
+    "photoPlaceholder": "Photo coming soon"
+  },
+
+  "404": {
+    "title": "404",
+    "heading": "Page Not Found",
+    "description": "Sorry, the page you are looking for cannot be found or has been moved.",
+    "backHome": "Back to Home"
+  }
+}

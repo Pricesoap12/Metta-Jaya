@@ -1,0 +1,256 @@
+/* ============================================================
+   globals.css — PMVMJ Website
+   Global styles, CSS variables, and base resets.
+   ============================================================ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS Custom Properties (Design Tokens) ───────────────── */
+
+/*
+ * PALETTE RATIONALE (referensi: Linear, Vercel Geist, shadcn/ui Zinc)
+ *
+ * LIGHT MODE — "Cool Stone"
+ *   Backgrounds tipis zinc/stone, bukan putih murni (tidak menyilaukan)
+ *   maupun krem kuning. Kartu putih bersih menonjol di atasnya → hierarki jelas.
+ *   Teks zinc gelap, bukan hitam penuh. Accent amber vivid tapi tidak norak.
+ *
+ * DARK MODE — "Zinc Depth" (terinspirasi Linear)
+ *   Canvas mulai dari zinc nyaris-hitam #0C0C0F (ada sedikit hue biru-ungu
+ *   seperti Linear), naik level: surface #17171C → raised #1E1E25.
+ *   Elevasi dinyatakan dengan "semakin terang", bukan shadow.
+ *   Border sangat subtle (alpha putih), bukan abu solid.
+ *   Teks off-white zinc, bukan putih murni.
+ *   Accent gold sedikit lebih terang & jenuh agar tetap vivid di atas gelap.
+ *
+ * TRANSITION
+ *   Semua token pakai transition 350ms ease sehingga toggle terasa halus
+ *   dan tidak menyentak. Border-color ikut transisi agar tidak ada "flicker".
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ── Backgrounds: zinc/stone cool, hierarki jelas ──────────── */
+  --color-background:     #F4F4F5;   /* zinc-100 — canvas halaman, bukan putih menyilaukan */
+  --color-surface:        #FFFFFF;   /* putih murni — kartu menonjol di atas canvas         */
+  --color-surface-raised: #FFFFFF;   /* popover, modal                                       */
+  --color-surface-subtle: #ECECED;   /* hover state ringan, section alt               */
+
+  /* ── Borders ────────────────────────────────────────────────── */
+  --color-border:         #D4D4D8;   /* zinc-300 */
+  --color-border-subtle:  #E4E4E7;   /* zinc-200 */
+
+  /* ── Text: zinc gelap, bukan hitam penuh ────────────────────── */
+  --color-text-primary:   #18181B;   /* zinc-900 */
+  --color-text-secondary: #52525B;   /* zinc-600 */
+  --color-text-muted:     #A1A1AA;   /* zinc-400 */
+
+  /* ── Accent: gold amber — brand PMVMJ, vivid tapi tidak norak ─ */
+  --color-accent:         #D97706;   /* amber-600 — kuat di light background */
+  --color-accent-hover:   #B45309;   /* amber-700 */
+  --color-accent-subtle:  #FEF3C7;   /* amber-100 */
+
+  /* ── Layout & Transitions ───────────────────────────────────── */
+  --navbar-height:   64px;
+  --transition-base:   200ms ease;
+  --transition-smooth: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/*
+ * Dark mode — "Zinc Depth" terinspirasi Linear
+ * Toggled via .dark class pada <html> (ThemeContext.jsx)
+ */
+.dark {
+  color-scheme: dark;
+
+  /* ── Backgrounds: zinc nyaris-hitam naik per level elevasi ──── */
+  --color-background:     #0C0C0F;   /* zinc-950+ — canvas utama (Linear-style)              */
+  --color-surface:        #18181B;   /* zinc-900  — kartu, panel                             */
+  --color-surface-raised: #27272A;   /* zinc-800  — raised card, dropdown, modal             */
+  --color-surface-subtle: #121215;   /* sedikit lebih terang dari canvas                     */
+
+  /* ── Borders: alpha putih, lebih natural di atas gelap ─────── */
+  --color-border:         rgba(255, 255, 255, 0.10);
+  --color-border-subtle:  rgba(255, 255, 255, 0.06);
+
+  /* ── Text: zinc off-white, tidak menyilaukan ────────────────── */
+  --color-text-primary:   #FAFAFA;   /* zinc-50  */
+  --color-text-secondary: #A1A1AA;   /* zinc-400 */
+  --color-text-muted:     #52525B;   /* zinc-600 */
+
+  /* ── Accent: gold lebih terang di dark agar vivid & terbaca ─── */
+  --color-accent:         #FBBF24;   /* amber-400 — lebih terang agar pop di atas gelap */
+  --color-accent-hover:   #F59E0B;   /* amber-500 */
+  --color-accent-subtle:  rgba(251, 191, 36, 0.12);
+}
+
+/* ─── Base Resets ─────────────────────────────────────────── */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    /* Smooth scrolling for anchor navigation */
+    scroll-behavior: smooth;
+    /* Prevent horizontal overflow at root */
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    transition:
+      background-color var(--transition-smooth),
+      color var(--transition-smooth),
+      border-color var(--transition-smooth);
+  }
+
+  /* Accessible focus ring */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Remove default focus for mouse users */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Headings */
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--color-text-primary);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  /* Links */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Images */
+  img, video {
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* Buttons — remove browser default styles */
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+  }
+
+  /* Selection color */
+  ::selection {
+    background-color: var(--color-accent-subtle);
+    color: var(--color-text-primary);
+  }
+}
+
+/* ─── Utility Classes ─────────────────────────────────────── */
+
+@layer utilities {
+  /* Hide scrollbar but keep scroll functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Text gradient — gold accent */
+  .text-gradient-gold {
+    background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-hover) 50%, var(--color-accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Gold border gradient */
+  .border-gradient-gold {
+    border-image: linear-gradient(135deg, var(--color-accent), var(--color-accent-hover)) 1;
+  }
+
+  /* Page section vertical spacing */
+  .section-padding {
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+  }
+
+  @media (min-width: 768px) {
+    .section-padding {
+      padding-top: 7rem;
+      padding-bottom: 7rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .section-padding {
+      padding-top: 9rem;
+      padding-bottom: 9rem;
+    }
+  }
+
+  /* Container max-width + horizontal padding */
+  .container-page {
+    width: 100%;
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container-page {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+
+  /* Smooth theme transition for interactive elements */
+  .theme-transition {
+    transition:
+      background-color var(--transition-smooth),
+      border-color var(--transition-smooth),
+      color var(--transition-smooth);
+  }
+
+  /* Transition untuk elemen yang perlu ikut tema dengan halus */
+  /* Dipakai saat theme toggle agar tidak ada "snap" mendadak */
+  .transition-theme {
+    transition:
+      background-color var(--transition-smooth),
+      border-color var(--transition-smooth),
+      color var(--transition-smooth),
+      fill var(--transition-smooth),
+      stroke var(--transition-smooth),
+      box-shadow var(--transition-smooth);
+  }
+}

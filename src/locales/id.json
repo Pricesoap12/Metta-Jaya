@@ -1,0 +1,294 @@
+{
+  "site": {
+    "name": "PMVMJ",
+    "fullName": "Persaudaraan Muda Mudi Vihara Metta Jaya",
+    "tagline": "Bersama Tumbuh, Bersama Berkarya",
+    "slogan": "Metta Jaya, Jayakanlah Metta",
+    "description": "Organisasi kepemudaan Buddhis yang aktif, kreatif, dan penuh semangat dari Vihara Metta Jaya."
+  },
+
+  "nav": {
+    "home": "Beranda",
+    "about": "Tentang Kami",
+    "news": "Berita",
+    "events": "Kegiatan",
+    "gallery": "Galeri",
+    "contact": "Kontak",
+    "openMenu": "Buka menu navigasi",
+    "closeMenu": "Tutup menu navigasi"
+  },
+
+  "theme": {
+    "toggleLight": "Beralih ke mode terang",
+    "toggleDark": "Beralih ke mode gelap"
+  },
+
+  "language": {
+    "switch": "Switch to English",
+    "current": "Bahasa Indonesia"
+  },
+
+  "home": {
+    "hero": {
+      "slide1": {
+        "badge": "Selamat Datang di PMVMJ",
+        "title": "Metta Jaya,",
+        "subtitle": "Jayakanlah Metta",
+        "description": "Organisasi kepemudaan Buddhis yang aktif, kreatif, dan penuh semangat dari Vihara Metta Jaya.",
+        "cta": "Kenali Kami",
+        "ctaSecondary": "Lihat Kegiatan"
+      },
+      "slide2": {
+        "badge": "Bersama Tumbuh",
+        "title": "Belajar, Berkarya,",
+        "subtitle": "Berbagi Kasih",
+        "description": "Wadah bagi pemuda Buddhis untuk tumbuh bersama dalam nilai-nilai Dhamma dan berkontribusi kepada masyarakat.",
+        "cta": "Tentang Kami",
+        "ctaSecondary": "Lihat Galeri"
+      },
+      "slide3": {
+        "badge": "Bergabung Bersama Kami",
+        "title": "Jadilah Bagian",
+        "subtitle": "Dari Keluarga PMVMJ",
+        "description": "Bersama kami, pemuda Buddhis tumbuh dalam persaudaraan, kreativitas, dan pengabdian kepada sesama.",
+        "cta": "Hubungi Kami",
+        "ctaSecondary": "Berita Terbaru"
+      },
+      "prevSlide": "Slide sebelumnya",
+      "nextSlide": "Slide berikutnya",
+      "goToSlide": "Pergi ke slide {{number}}"
+    },
+    "welcome": {
+      "title": "Selamat Datang di PMVMJ",
+      "description": "Persaudaraan Muda Mudi Vihara Metta Jaya adalah wadah bagi para pemuda Buddhis untuk belajar, berkarya, dan berkontribusi kepada masyarakat dengan landasan nilai-nilai Dhamma.",
+      "stat1Label": "Tahun Berdiri",
+      "stat2Label": "Anggota Aktif",
+      "stat3Label": "Kegiatan/Tahun"
+    },
+    "about": {
+      "badge": "Tentang Kami",
+      "title": "Mengenal PMVMJ",
+      "description": "PMVMJ berdiri sebagai organisasi kepemudaan yang berakar pada nilai-nilai Buddha Dharma, membina generasi muda yang berkarakter, kreatif, dan bermanfaat bagi masyarakat.",
+      "readMore": "Selengkapnya"
+    },
+    "activities": {
+      "badge": "Program Kami",
+      "title": "Kegiatan Unggulan",
+      "description": "Berbagai program dan kegiatan yang kami jalankan untuk membina pemuda dan berkontribusi kepada masyarakat.",
+      "viewAll": "Lihat Semua Kegiatan"
+    },
+    "news": {
+      "badge": "Berita",
+      "title": "Berita Terbaru",
+      "description": "Ikuti perkembangan terkini dari kegiatan dan program PMVMJ.",
+      "viewAll": "Semua Berita"
+    },
+    "events": {
+      "badge": "Agenda",
+      "title": "Kegiatan Mendatang",
+      "description": "Jangan lewatkan kegiatan dan program PMVMJ yang akan datang.",
+      "countdown": "Hitung mundur",
+      "learnMore": "Selengkapnya",
+      "noUpcoming": "Belum ada kegiatan mendatang."
+    },
+    "gallery": {
+      "badge": "Galeri",
+      "title": "Momen Bersama",
+      "description": "Dokumentasi kegiatan dan kenangan indah bersama keluarga besar PMVMJ.",
+      "viewAll": "Lihat Semua Foto"
+    },
+    "join": {
+      "badge": "Bergabung",
+      "title": "Jadilah Bagian dari Keluarga PMVMJ",
+      "description": "Kami menyambut setiap pemuda Buddhis yang ingin tumbuh, berkembang, dan berkontribusi. Bersama, kita wujudkan semangat Metta Jaya.",
+      "cta": "Hubungi Kami",
+      "ctaSecondary": "Pelajari Lebih Lanjut"
+    }
+  },
+
+  "about": {
+    "title": "Tentang PMVMJ",
+    "subtitle": "Mengenal Persaudaraan Muda Mudi Vihara Metta Jaya",
+    "description": "PMVMJ berdiri sebagai organisasi kepemudaan yang berakar pada nilai-nilai Buddha Dharma.",
+    "history": {
+      "badge": "Sejarah",
+      "title": "Perjalanan Kami",
+      "description": "PMVMJ lahir dari semangat para pemuda Vihara Metta Jaya yang ingin berhimpun, belajar bersama, dan memberikan kontribusi nyata bagi masyarakat. Sejak berdiri, kami terus berkembang menjadi wadah persaudaraan yang hangat dan penuh semangat.",
+      "paragraph2": "Dengan bimbingan para sesepuh dan dukungan seluruh anggota, PMVMJ telah menyelenggarakan berbagai kegiatan dari perayaan hari besar Buddha hingga bakti sosial, dari program pendidikan hingga seni dan budaya."
+    },
+    "vision": {
+      "badge": "Visi",
+      "title": "Visi",
+      "description": "Menjadi organisasi kepemudaan Buddhis yang unggul, berdaya, dan bermanfaat bagi masyarakat luas."
+    },
+    "mission": {
+      "badge": "Misi",
+      "title": "Misi",
+      "description": "Membina generasi muda Buddhis yang berkarakter, peduli sesama, dan berlandaskan Buddha Dharma.",
+      "items": [
+        "Membina generasi muda yang berkarakter dan berlandaskan Dhamma",
+        "Menyelenggarakan kegiatan yang edukatif, kreatif, dan bermanfaat",
+        "Mempererat tali persaudaraan antar anggota dan masyarakat",
+        "Melestarikan nilai-nilai luhur Buddha Dharma dalam kehidupan sehari-hari",
+        "Berkontribusi aktif dalam kegiatan sosial dan kemasyarakatan"
+      ]
+    },
+    "values": {
+      "badge": "Nilai-Nilai",
+      "title": "Nilai-Nilai Kami",
+      "metta": {
+        "title": "Metta (Cinta Kasih)",
+        "description": "Menjalankan kasih sayang yang tulus kepada semua makhluk tanpa terkecuali."
+      },
+      "karuna": {
+        "title": "Karuna (Welas Asih)",
+        "description": "Peka terhadap penderitaan sesama dan hadir untuk meringankan beban mereka."
+      },
+      "mudita": {
+        "title": "Mudita (Simpati)",
+        "description": "Turut berbahagia atas kebahagiaan dan keberhasilan orang lain."
+      },
+      "upekkha": {
+        "title": "Upekkha (Keseimbangan)",
+        "description": "Menjaga keseimbangan batin dalam menghadapi suka dan duka kehidupan."
+      }
+    },
+    "timeline": {
+      "badge": "Perjalanan",
+      "title": "Linimasa"
+    },
+    "structure": {
+      "badge": "Kepengurusan",
+      "title": "Struktur Organisasi",
+      "description": "Detail struktur kepengurusan akan segera tersedia."
+    }
+  },
+
+  "news": {
+    "title": "Berita",
+    "subtitle": "Informasi dan kabar terbaru dari PMVMJ",
+    "featured": "Berita Utama",
+    "readMore": "Baca Selengkapnya",
+    "noNews": "Belum ada berita yang tersedia.",
+    "backToNews": "Kembali ke Berita",
+    "publishedOn": "Diterbitkan pada",
+    "by": "oleh",
+    "notFoundTitle": "Artikel Tidak Ditemukan",
+    "notFoundDesc": "Artikel yang Anda cari tidak tersedia atau telah dihapus.",
+    "search": "Cari berita...",
+    "allCategories": "Semua Kategori",
+    "noResults": "Tidak ada berita yang cocok dengan pencarian.",
+    "pagination": {
+      "prev": "Sebelumnya",
+      "next": "Berikutnya",
+      "of": "dari"
+    }
+  },
+
+  "events": {
+    "title": "Kegiatan",
+    "subtitle": "Program dan kegiatan PMVMJ",
+    "upcoming": "Kegiatan Mendatang",
+    "past": "Kegiatan Lalu",
+    "noEvents": "Belum ada kegiatan yang tersedia.",
+    "noPastEvents": "Belum ada kegiatan lalu.",
+    "register": "Daftar Sekarang",
+    "details": "Detail Kegiatan",
+    "date": "Tanggal",
+    "time": "Waktu",
+    "location": "Lokasi",
+    "status": {
+      "upcoming": "Akan Datang",
+      "ongoing": "Sedang Berlangsung",
+      "past": "Selesai",
+      "cancelled": "Dibatalkan"
+    }
+  },
+
+  "gallery": {
+    "title": "Galeri",
+    "subtitle": "Dokumentasi kegiatan dan momen PMVMJ",
+    "noPhotos": "Belum ada foto yang tersedia.",
+    "viewAll": "Lihat Semua",
+    "allCategories": "Semua",
+    "zoom": "Perbesar",
+    "close": "Tutup",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya"
+  },
+
+  "contact": {
+    "title": "Kontak",
+    "subtitle": "Hubungi kami untuk informasi lebih lanjut",
+    "social": {
+      "title": "Media Sosial",
+      "description": "Ikuti kami di media sosial untuk mendapatkan informasi terbaru."
+    },
+    "email": {
+      "title": "Email",
+      "description": "Kirim pesan melalui email untuk pertanyaan resmi."
+    },
+    "location": {
+      "title": "Lokasi",
+      "description": "Kunjungi kami di Vihara Metta Jaya.",
+      "address": "Vihara Metta Jaya",
+      "mapPlaceholder": "Peta akan ditampilkan di sini"
+    },
+    "form": {
+      "title": "Kirim Pesan",
+      "description": "Punya pertanyaan atau ingin mengenal PMVMJ lebih dekat? Kirimkan pesan Anda melalui formulir di bawah ini.",
+      "name": "Nama Lengkap",
+      "namePlaceholder": "Masukkan nama Anda",
+      "email": "Alamat Email",
+      "emailPlaceholder": "Masukkan email Anda",
+      "subject": "Subjek",
+      "subjectPlaceholder": "Topik pesan Anda",
+      "message": "Pesan",
+      "messagePlaceholder": "Tulis pesan Anda di sini...",
+      "send": "Kirim Pesan",
+      "sending": "Mengirim...",
+      "success": "Pesan berhasil dikirim. Terima kasih!",
+      "error": "Terjadi kesalahan. Silakan coba lagi."
+    },
+    "info": {
+      "title": "Informasi Kontak",
+      "address": "Alamat",
+      "email": "Email",
+      "social": "Media Sosial"
+    }
+  },
+
+  "footer": {
+    "tagline": "Bersama Tumbuh, Bersama Berkarya",
+    "slogan": "Metta Jaya, Jayakanlah Metta",
+    "description": "Organisasi kepemudaan Buddhis dari Vihara Metta Jaya yang aktif, kreatif, dan penuh semangat.",
+    "quickLinks": "Tautan Cepat",
+    "followUs": "Ikuti Kami",
+    "copyright": "© {{year}} PMVMJ — Persaudaraan Muda Mudi Vihara Metta Jaya.",
+    "builtWith": "Dibuat dengan ❤ untuk PMVMJ"
+  },
+
+  "common": {
+    "loading": "Memuat...",
+    "error": "Terjadi kesalahan",
+    "notFound": "Halaman tidak ditemukan",
+    "backHome": "Kembali ke Beranda",
+    "learnMore": "Pelajari Lebih Lanjut",
+    "seeAll": "Lihat Semua",
+    "close": "Tutup",
+    "open": "Buka",
+    "search": "Cari",
+    "submit": "Kirim",
+    "readMore": "Baca Selengkapnya",
+    "viewAll": "Lihat Semua",
+    "comingSoon": "Segera Hadir",
+    "photoPlaceholder": "Foto akan segera tersedia"
+  },
+
+  "404": {
+    "title": "404",
+    "heading": "Halaman Tidak Ditemukan",
+    "description": "Maaf, halaman yang Anda cari tidak dapat ditemukan atau telah dipindahkan.",
+    "backHome": "Kembali ke Beranda"
+  }
+}
