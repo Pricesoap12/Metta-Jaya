@@ -1,12 +1,11 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
   updateProfile,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, createMemberAuth } from '@/lib/firebase';
 import {
   getCollection,
   getDocument,
@@ -113,16 +112,18 @@ export function MemberAuthProvider({ children }) {
     }
 
     try {
-      // Buat akun Firebase Auth
-      const credential = await createUserWithEmailAndPassword(
-        auth,
+      // Gunakan secondary app agar sesi admin/pengurus tidak ter-logout
+      const { uid, user, auth: secondaryAuth } = await createMemberAuth(
         email.trim().toLowerCase(),
         password
       );
-      const uid = credential.user.uid;
 
-      // Update display name
-      await updateProfile(credential.user, { displayName: name.trim() });
+      // Update display name di secondary auth
+      await updateProfile(user, { displayName: name.trim() });
+
+      // Sign out dari secondary auth lalu hapus secondary app
+      await secondaryAuth.signOut();
+      await secondaryAuth.app.delete();
 
       // Simpan profil ke Firestore dengan UID sebagai document ID
       await setDocument('members', uid, {
