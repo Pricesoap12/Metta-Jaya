@@ -4,9 +4,6 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
-  updatePassword,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
 } from 'firebase/auth';
 import { auth, createMemberAuth } from '@/lib/firebase';
 import {
@@ -134,25 +131,24 @@ export function MemberAuthProvider({ children }) {
     }
 
     let createdUid = null;
-    let secondaryAuthRef = null;
+    let cleanupFn  = null;
 
     try {
       // Gunakan secondary app agar sesi admin/pengurus tidak ter-logout
-      const { uid, user, auth: secondaryAuth } = await createMemberAuth(
+      const { uid, user, cleanup } = await createMemberAuth(
         email.trim().toLowerCase(),
         password
       );
-      createdUid       = uid;
-      secondaryAuthRef = secondaryAuth;
+      createdUid = uid;
+      cleanupFn  = cleanup;
 
       await updateProfile(user, { displayName: name.trim() });
 
-      // Sign out & hapus secondary app
-      await secondaryAuth.signOut();
-      await secondaryAuth.app.delete();
-      secondaryAuthRef = null;
+      // Cleanup secondary app sebelum tulis Firestore
+      await cleanup();
+      cleanupFn = null;
 
-      // Bug Fix #2: Simpan ke Firestore — kalau gagal, hapus Auth account
+      // Bug Fix #2: Simpan ke Firestore — kalau gagal, auth sudah terlanjur dibuat
       const firestoreRes = await setDocument('members', uid, {
         name:      name.trim(),
         email:     email.trim().toLowerCase(),
@@ -165,8 +161,6 @@ export function MemberAuthProvider({ children }) {
       });
 
       if (!firestoreRes.success) {
-        // Rollback: hapus Auth account yang sudah terlanjur dibuat
-        // (tidak bisa hapus via client SDK, tandai sebagai orphan di log)
         console.error(`ORPHAN AUTH: uid=${uid} email=${email} - Firestore write failed`);
         return { success: false, message: 'Gagal menyimpan data anggota. Coba lagi.' };
       }
@@ -174,8 +168,8 @@ export function MemberAuthProvider({ children }) {
       return { success: true, id: uid };
     } catch (err) {
       // Cleanup secondary auth kalau masih ada
-      if (secondaryAuthRef) {
-        try { await secondaryAuthRef.app.delete(); } catch {}
+      if (cleanupFn) {
+        try { await cleanupFn(); } catch {}
       }
       const msg = err.code === 'auth/email-already-in-use'
         ? 'Email sudah terdaftar.'
