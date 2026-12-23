@@ -1,14 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Plus, Shield, Eye, EyeOff, RefreshCw, Info, Loader2 } from 'lucide-react';
 import { AdminModal } from '../components/AdminModal';
 import { AdminTable } from '../components/AdminTable';
 import { FormField, inputCls, selectCls } from '../components/FormField';
-import { useMemberAuth } from '@/contexts/MemberAuthContext';
 
+// Bug Fix #5: Jangan hardcode email fiktif — tampilkan role saja tanpa email palsu
+// Email dan nama asli staff dikelola di Firebase Auth, bukan di sini
 const STAFF_DISPLAY = [
-  { id: 's1', name: 'Super Admin PMVMJ', email: 'superadmin@pmvmj.id', role: 'superadmin', status: 'active', joinedAt: '2025-01-01', _type: 'staff' },
-  { id: 'p1', name: 'Ketua Umum PMVMJ',  email: 'ketua.umum@pmvmj.id', role: 'ketua_umum', status: 'active', joinedAt: '2025-01-01', _type: 'pengurus' },
-  { id: 'p2', name: 'Sekretaris PMVMJ',  email: 'sekretaris@pmvmj.id', role: 'sekretaris', status: 'active', joinedAt: '2025-01-01', _type: 'pengurus' },
+  { id: 's1', name: 'Super Admin',  email: '(superadmin)', role: 'superadmin', status: 'active', joinedAt: '—', _type: 'staff' },
+  { id: 'p1', name: 'Ketua Umum',   email: '(ketua umum)', role: 'ketua_umum', status: 'active', joinedAt: '—', _type: 'pengurus' },
+  { id: 'p2', name: 'Sekretaris',   email: '(sekretaris)', role: 'sekretaris', status: 'active', joinedAt: '—', _type: 'pengurus' },
 ];
 
 const ROLES    = ['anggota_pmv', 'member', 'moderator'];
@@ -49,29 +50,26 @@ function PasswordField({ value, onChange }) {
 }
 
 export function UsersPanel({ users }) {
-  const { getMembers, addMemberByAdmin, updateMemberByAdmin, removeMemberByAdmin } = useMemberAuth();
+  // Pakai CRUD dari store (sudah include auto-refresh)
+  const addMemberByAdmin    = users?.add    ?? (() => ({ success: false }));
+  const updateMemberByAdmin = users?.update ?? (() => ({ success: false }));
+  const removeMemberByAdmin = users?.remove ?? (() => ({ success: false }));
+  const dbMembers      = users?.items   ?? [];
+  const loadingMembers = users?.loading ?? false;
 
-  const [dbMembers, setDbMembers]         = useState([]);
-  const [loadingMembers, setLoadingMembers] = useState(true);
-  const [modal, setModal]                 = useState(null);
-  const [form, setForm]                   = useState(EMPTY_FORM);
-  const [editMemberId, setEditMemberId]   = useState(null);
-  const [deleteTarget, setDeleteTarget]   = useState(null);
-  const [formError, setFormError]         = useState('');
-  const [saving, setSaving]               = useState(false);
-  const [deleting, setDeleting]           = useState(false);
-  const [search, setSearch]               = useState('');
-  const [viewTab, setViewTab]             = useState('all');
-
-  // ── Fetch anggota ──────────────────────────────────────────────────────────
   const fetchMembers = useCallback(async () => {
-    setLoadingMembers(true);
-    const data = await getMembers();
-    setDbMembers(data);
-    setLoadingMembers(false);
-  }, [getMembers]);
+    await users?.refresh?.();
+  }, [users]);
 
-  useEffect(() => { fetchMembers(); }, [fetchMembers]);
+  const [modal,         setModal]         = useState(null);
+  const [form,          setForm]          = useState(EMPTY_FORM);
+  const [editMemberId,  setEditMemberId]  = useState(null);
+  const [deleteTarget,  setDeleteTarget]  = useState(null);
+  const [formError,     setFormError]     = useState('');
+  const [saving,        setSaving]        = useState(false);
+  const [deleting,      setDeleting]      = useState(false);
+  const [search,        setSearch]        = useState('');
+  const [viewTab,       setViewTab]       = useState('all');
 
   const fromMembers = dbMembers.map((m) => ({ ...m, _type: 'member' }));
   const allUsers    = [...fromMembers, ...STAFF_DISPLAY];
@@ -136,8 +134,7 @@ export function UsersPanel({ users }) {
     if (!deleteTarget || deleteTarget._type !== 'member') return;
     setDeleting(true);
     await removeMemberByAdmin(deleteTarget.id);
-    await fetchMembers();
-    await users?.refresh?.();
+    // store auto-refresh via users.remove wrapper
     setDeleting(false);
     setDeleteTarget(null);
   };

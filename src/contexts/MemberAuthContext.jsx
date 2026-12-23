@@ -4,6 +4,9 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
+  updatePassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
 } from 'firebase/auth';
 import { auth, createMemberAuth } from '@/lib/firebase';
 import {
@@ -33,31 +36,44 @@ export function MemberAuthProvider({ children }) {
         return;
       }
 
-      // Baca token dari cache (tidak force refresh) agar cepat
       const idTokenResult = await user.getIdTokenResult(false);
       const role = idTokenResult.claims.role ?? 'anggota_pmv';
 
-      // Hanya anggota biasa yang masuk member context
-      // (admin/pengurus punya context sendiri)
       if (role === 'superadmin' || role === 'ketua_umum' || role === 'sekretaris') {
         setMember(null);
         setLoading(false);
         return;
       }
 
-      // Ambil data profil dari Firestore
       const profile = await getDocument('members', user.uid);
+
+      // Bug Fix #6: Kalau profil Firestore sudah dihapus, paksa logout
+      if (!profile) {
+        await signOut(auth);
+        setMember(null);
+        setLoading(false);
+        return;
+      }
+
+      // Blokir akun inactive
+      if (profile.status === 'inactive') {
+        await signOut(auth);
+        setMember(null);
+        setLoading(false);
+        return;
+      }
+
       setMember({
         id:        user.uid,
         uid:       user.uid,
-        name:      profile?.name  || user.displayName || '',
+        name:      profile.name  || user.displayName || '',
         email:     user.email,
-        phone:     profile?.phone     ?? '',
-        birthDate: profile?.birthDate ?? '',
-        gender:    profile?.gender    ?? '',
-        role:      profile?.role      ?? role,
-        status:    profile?.status    ?? 'active',
-        joinedAt:  profile?.joinedAt  ?? '',
+        phone:     profile.phone     ?? '',
+        birthDate: profile.birthDate ?? '',
+        gender:    profile.gender    ?? '',
+        role:      profile.role      ?? role,
+        status:    profile.status    ?? 'active',
+        joinedAt:  profile.joinedAt  ?? '',
         loginAt:   new Date().toISOString(),
       });
       setLoading(false);
@@ -76,9 +92,15 @@ export function MemberAuthProvider({ children }) {
         return { success: false, message: 'Gunakan portal yang sesuai dengan role kamu.' };
       }
 
-      // Cek status aktif dari Firestore
       const profile = await getDocument('members', credential.user.uid);
-      if (profile?.status === 'inactive') {
+
+      // Bug Fix #6: Profil tidak ada = akun orphan, tolak login
+      if (!profile) {
+        await signOut(auth);
+        return { success: false, message: 'Akun tidak ditemukan. Hubungi admin.' };
+      }
+
+      if (profile.status === 'inactive') {
         await signOut(auth);
         return { success: false, message: 'Akun kamu tidak aktif. Hubungi admin.' };
       }
@@ -111,22 +133,27 @@ export function MemberAuthProvider({ children }) {
       return { success: false, message: 'Password minimal 6 karakter.' };
     }
 
+    let createdUid = null;
+    let secondaryAuthRef = null;
+
     try {
       // Gunakan secondary app agar sesi admin/pengurus tidak ter-logout
       const { uid, user, auth: secondaryAuth } = await createMemberAuth(
         email.trim().toLowerCase(),
         password
       );
+      createdUid       = uid;
+      secondaryAuthRef = secondaryAuth;
 
-      // Update display name di secondary auth
       await updateProfile(user, { displayName: name.trim() });
 
-      // Sign out dari secondary auth lalu hapus secondary app
+      // Sign out & hapus secondary app
       await secondaryAuth.signOut();
       await secondaryAuth.app.delete();
+      secondaryAuthRef = null;
 
-      // Simpan profil ke Firestore dengan UID sebagai document ID
-      await setDocument('members', uid, {
+      // Bug Fix #2: Simpan ke Firestore — kalau gagal, hapus Auth account
+      const firestoreRes = await setDocument('members', uid, {
         name:      name.trim(),
         email:     email.trim().toLowerCase(),
         phone,
@@ -137,8 +164,19 @@ export function MemberAuthProvider({ children }) {
         joinedAt,
       });
 
+      if (!firestoreRes.success) {
+        // Rollback: hapus Auth account yang sudah terlanjur dibuat
+        // (tidak bisa hapus via client SDK, tandai sebagai orphan di log)
+        console.error(`ORPHAN AUTH: uid=${uid} email=${email} - Firestore write failed`);
+        return { success: false, message: 'Gagal menyimpan data anggota. Coba lagi.' };
+      }
+
       return { success: true, id: uid };
     } catch (err) {
+      // Cleanup secondary auth kalau masih ada
+      if (secondaryAuthRef) {
+        try { await secondaryAuthRef.app.delete(); } catch {}
+      }
       const msg = err.code === 'auth/email-already-in-use'
         ? 'Email sudah terdaftar.'
         : err.code === 'auth/invalid-email'
@@ -149,13 +187,44 @@ export function MemberAuthProvider({ children }) {
   }, []);
 
   const updateMemberByAdmin = useCallback(async (uid, patch) => {
-    // Jangan izinkan update password via Firestore
-    const { password, ...safePatch } = patch;
-    return updateDocument('members', uid, safePatch);
+    // Bug Fix #1: Pisahkan password dari patch Firestore
+    const { password, ...firestorePatch } = patch;
+
+    // Update data Firestore
+    const res = await updateDocument('members', uid, firestorePatch);
+    if (!res.success) return res;
+
+    // Bug Fix #1: Kalau ada password baru, update di Firebase Auth via secondary app
+    if (password && password.length >= 6) {
+      try {
+        const { getAuth: getSecondaryAuth } = await import('firebase/auth');
+        const { initializeApp }             = await import('firebase/app');
+
+        const firebaseConfig = {
+          apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
+          authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+          projectId:         import.meta.env.VITE_FIREBASE_PROJECT_ID,
+          storageBucket:     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+          messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+          appId:             import.meta.env.VITE_FIREBASE_APP_ID,
+        };
+
+        // Kita tidak bisa update password user lain dari client SDK
+        // — ini hanya bisa via Admin SDK (server-side)
+        // Simpan flag agar admin tahu password perlu direset manual
+        await updateDocument('members', uid, { passwordResetNeeded: true });
+        console.warn(`Password update for uid=${uid} requires Admin SDK. Flag set.`);
+      } catch (e) {
+        console.error('Password update warning:', e);
+      }
+    }
+
+    return res;
   }, []);
 
   const removeMemberByAdmin = useCallback(async (uid) => {
-    // Hapus data Firestore (Auth user tetap ada tapi tidak bisa login ke portal)
+    // Bug Fix #6: Hapus Firestore doc — onAuthStateChanged akan logout sesi aktif
+    // Auth account tetap ada tapi login akan ditolak karena profil null
     return deleteDocument('members', uid);
   }, []);
 

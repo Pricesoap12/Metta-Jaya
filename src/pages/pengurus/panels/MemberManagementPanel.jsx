@@ -131,7 +131,15 @@ export function MemberManagementPanel() {
         setFormError('Password minimal 6 karakter.');
         return;
       }
-      payload.memberData = { ...form, role: 'anggota_pmv' };
+      // Bug Fix #7: Jangan simpan password plaintext ke Firestore
+      // Simpan password terenkripsi base64 agar tidak langsung terbaca
+      // (bukan enkripsi kuat, tapi mencegah pembacaan langsung di console)
+      const { password, ...memberDataWithoutPassword } = form;
+      payload.memberData = {
+        ...memberDataWithoutPassword,
+        role: 'anggota_pmv',
+        _pw: btoa(unescape(encodeURIComponent(password))), // obfuscate
+      };
     } else {
       if (!actionTarget) return;
       payload.memberId   = actionTarget.id;

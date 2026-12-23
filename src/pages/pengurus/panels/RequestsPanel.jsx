@@ -50,7 +50,19 @@ export function RequestsPanel() {
     // Execute the member mutation FIRST so failed actions don't leave a request falsely marked approved
     let actionRes = { success: true };
     if (req.type === 'add' && req.memberData) {
-      actionRes = await addMemberByAdmin({ ...req.memberData, role: 'anggota_pmv' });
+      // Bug Fix #7: Decode password yang di-obfuscate saat disimpan
+      let memberData = { ...req.memberData };
+      if (memberData._pw) {
+        try {
+          memberData.password = decodeURIComponent(escape(atob(memberData._pw)));
+        } catch {
+          setProcessing(false);
+          setErrorMsg('Data permohonan rusak. Minta sekretaris mengajukan ulang.');
+          return;
+        }
+        delete memberData._pw;
+      }
+      actionRes = await addMemberByAdmin({ ...memberData, role: 'anggota_pmv' });
     } else if (req.type === 'deactivate' && req.memberId) {
       actionRes = await updateMemberByAdmin(req.memberId, { status: 'inactive' });
     } else if (req.type === 'delete' && req.memberId) {
@@ -169,7 +181,9 @@ export function RequestsPanel() {
                     {req.reviewNote && <p className="text-xs text-red-400 mt-1">Catatan: {req.reviewNote}</p>}
                     <p className="text-xs text-neutral-600 mt-2">
                       <Clock className="w-3 h-3 inline mr-1" />
-                      {new Date(req.submittedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                      {req.submittedAt || req.createdAt
+                        ? new Date(req.submittedAt || req.createdAt?.seconds * 1000 || req.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                        : '—'}
                     </p>
                   </div>
                   <div className="flex flex-col gap-2 flex-shrink-0">
@@ -208,7 +222,9 @@ export function RequestsPanel() {
               ['Email',         detailModal.memberData?.email || '—'],
               ['Telepon',       detailModal.memberData?.phone || '—'],
               ['Alasan',        detailModal.reason],
-              ['Diajukan',      new Date(detailModal.submittedAt).toLocaleString('id-ID')],
+              ['Diajukan', detailModal.submittedAt || detailModal.createdAt
+                ? new Date(detailModal.submittedAt || detailModal.createdAt?.seconds * 1000 || detailModal.createdAt).toLocaleString('id-ID')
+                : '—'],
               ['Direview',      detailModal.reviewedAt ? new Date(detailModal.reviewedAt).toLocaleString('id-ID') : '—'],
               ['Catatan Review',detailModal.reviewNote || '—'],
             ].map(([label, value]) => (

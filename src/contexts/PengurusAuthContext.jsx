@@ -88,6 +88,7 @@ export function PengurusAuthProvider({ children }) {
       reason:      req.reason      ?? '',
       status:      'pending',
       submittedBy: pengurus?.role ?? 'sekretaris',
+      submittedAt: new Date().toISOString(), // Bug Fix #4: tambah submittedAt
       reviewedAt:  null,
       reviewNote:  '',
     });
