@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, XCircle, Clock, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, RefreshCw, AlertCircle, Loader2, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePengurusAuth } from '@/contexts/PengurusAuthContext';
 import { useMemberAuth }   from '@/contexts/MemberAuthContext';
 import { AdminModal }      from '@/pages/admin/components/AdminModal';
@@ -15,19 +15,24 @@ const TYPE_LABEL = {
   delete:     { label: 'Hapus Akun',       color: 'text-red-400'     },
 };
 
+const ITEMS_PER_PAGE = 6;
+
 export function RequestsPanel() {
-  const { getRequests, approveRequest, rejectRequest, isKetua } = usePengurusAuth();
+  const { getRequests, approveRequest, rejectRequest, clearRequestHistory, isKetua } = usePengurusAuth();
   const { addMemberByAdmin, updateMemberByAdmin, removeMemberByAdmin } = useMemberAuth();
 
-  const [requests,     setRequests]     = useState([]);
-  const [loading,      setLoading]      = useState(true);
-  const [rejectModal,  setRejectModal]  = useState(null);
-  const [rejectNote,   setRejectNote]   = useState('');
-  const [detailModal,  setDetailModal]  = useState(null);
-  const [filter,       setFilter]       = useState('all');
-  const [successMsg,   setSuccessMsg]   = useState('');
-  const [errorMsg,     setErrorMsg]     = useState('');
-  const [processing,   setProcessing]   = useState(false);
+  const [requests,        setRequests]        = useState([]);
+  const [loading,         setLoading]         = useState(true);
+  const [rejectModal,     setRejectModal]     = useState(null);
+  const [rejectNote,      setRejectNote]      = useState('');
+  const [detailModal,     setDetailModal]     = useState(null);
+  const [filter,          setFilter]          = useState('all');
+  const [page,            setPage]            = useState(1);
+  const [clearModalOpen,  setClearModalOpen]  = useState(false);
+  const [clearingHistory, setClearingHistory] = useState(false);
+  const [successMsg,      setSuccessMsg]      = useState('');
+  const [errorMsg,        setErrorMsg]        = useState('');
+  const [processing,      setProcessing]      = useState(false);
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
@@ -40,6 +45,34 @@ export function RequestsPanel() {
 
   const filtered = filter === 'all' ? requests : requests.filter((r) => r.status === filter);
   const pendingCount = requests.filter((r) => r.status === 'pending').length;
+  const completedRequestIds = requests.filter((r) => r.status !== 'pending').map((r) => r.id);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const safePage   = Math.min(page, totalPages);
+  const paginated  = filtered.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const handleClearHistory = async () => {
+    if (completedRequestIds.length === 0) {
+      setClearModalOpen(false);
+      return;
+    }
+    setClearingHistory(true);
+    setErrorMsg('');
+    const res = await clearRequestHistory(completedRequestIds);
+    setClearingHistory(false);
+    if (!res?.success) {
+      setErrorMsg(res?.message || 'Gagal membersihkan riwayat permohonan.');
+      setClearModalOpen(false);
+      return;
+    }
+    setClearModalOpen(false);
+    setPage(1);
+    await fetchRequests();
+    flash(`Riwayat penerimaan/permohonan (${res.deleted} data) berhasil dibersihkan.`);
+  };
 
   const flash = (msg) => { setErrorMsg(''); setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 4000); };
 
@@ -118,10 +151,20 @@ export function RequestsPanel() {
               : 'Tidak ada permohonan pending'}
           </p>
         </div>
-        <button onClick={fetchRequests}
-          className="p-2 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-neutral-400 hover:text-white transition">
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-2">
+          {completedRequestIds.length > 0 && (
+            <button
+              onClick={() => setClearModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Bersihkan Riwayat
+            </button>
+          )}
+          <button onClick={fetchRequests}
+            className="p-2 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-neutral-400 hover:text-white transition" title="Refresh">
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {successMsg && (
@@ -143,7 +186,7 @@ export function RequestsPanel() {
           { id: 'approved', label: 'Disetujui', count: requests.filter((r) => r.status === 'approved').length },
           { id: 'rejected', label: 'Ditolak',   count: requests.filter((r) => r.status === 'rejected').length },
         ].map(({ id, label, count }) => (
-          <button key={id} onClick={() => setFilter(id)}
+          <button key={id} onClick={() => { setFilter(id); setPage(1); }}
             className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
               filter === id ? 'bg-neutral-700 text-white' : 'text-neutral-500 hover:text-neutral-300'
             }`}>
@@ -163,7 +206,7 @@ export function RequestsPanel() {
         <div className="text-center py-12 text-neutral-500 text-sm">Tidak ada permohonan.</div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((req) => {
+          {paginated.map((req) => {
             const typeInfo = TYPE_LABEL[req.type] ?? { label: req.type, color: 'text-neutral-400' };
             return (
               <div key={req.id} className={`bg-neutral-800 border rounded-xl p-4 ${req.status === 'pending' ? 'border-amber-500/20' : 'border-neutral-700'}`}>
@@ -208,6 +251,37 @@ export function RequestsPanel() {
               </div>
             );
           })}
+
+          {filtered.length > ITEMS_PER_PAGE && (
+            <div className="flex items-center justify-between pt-3 border-t border-neutral-800">
+              <span className="text-xs text-neutral-500">
+                Halaman {safePage} dari {totalPages} · {filtered.length} data
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="p-2 rounded-lg bg-neutral-800 border border-neutral-700 hover:bg-neutral-700 text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  aria-label="Halaman sebelumnya"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-semibold text-neutral-300 px-2.5 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="p-2 rounded-lg bg-neutral-800 border border-neutral-700 hover:bg-neutral-700 text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  aria-label="Halaman berikutnya"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -254,6 +328,23 @@ export function RequestsPanel() {
           <button onClick={handleReject} disabled={processing}
             className="px-5 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white font-semibold text-sm transition flex items-center gap-2 disabled:opacity-60">
             {processing && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Tolak Permohonan
+          </button>
+        </div>
+      </AdminModal>
+      {/* Clear history modal */}
+      <AdminModal open={clearModalOpen} onClose={() => setClearModalOpen(false)} title="Bersihkan Riwayat Permohonan?" size="sm">
+        <p className="text-sm text-neutral-300 mb-2">
+          Sebanyak <strong className="text-white">{completedRequestIds.length}</strong> riwayat permohonan yang sudah diproses (disetujui/ditolak) akan dihapus permanen.
+        </p>
+        <p className="text-xs text-neutral-500 mb-6">
+          Permohonan yang masih berstatus pending tidak akan ikut terhapus.
+        </p>
+        <div className="flex justify-end gap-3">
+          <button onClick={() => setClearModalOpen(false)} className="px-4 py-2 rounded-lg text-sm text-neutral-400 hover:text-white transition">Batal</button>
+          <button onClick={handleClearHistory} disabled={clearingHistory}
+            className="px-5 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white font-semibold text-sm transition flex items-center gap-2 disabled:opacity-60">
+            {clearingHistory && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Bersihkan
           </button>
         </div>
       </AdminModal>

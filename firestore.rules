@@ -44,7 +44,8 @@ service cloud.firestore {
     match /member_requests/{requestId} {
       allow read: if isStaff();
       allow create: if isSekretaris() || isKetua() || isSuperAdmin();
-      allow update, delete: if isKetua() || isSuperAdmin();
+      allow update: if isKetua() || isSuperAdmin();
+      allow delete: if isKetua() || isSuperAdmin() || (isSekretaris() && resource.data.status != 'pending');
     }
 
     // ── Konten publik website ────────────────────────────────────────────────

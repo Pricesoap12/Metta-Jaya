@@ -2,6 +2,17 @@ import { useState, useEffect, useCallback } from 'react';
 import { Mail, MailOpen, Trash2, RefreshCw, Loader2, Inbox } from 'lucide-react';
 import { AdminModal } from '../components/AdminModal';
 
+function formatTimestamp(ts) {
+  if (!ts) return '—';
+  const date = typeof ts?.toDate === 'function'
+    ? ts.toDate()
+    : typeof ts?.seconds === 'number'
+    ? new Date(ts.seconds * 1000)
+    : new Date(ts);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('id-ID');
+}
+
 export function MessagesPanel({ messages }) {
   // messages.items sudah realtime dari Firestore via SiteContentContext
   const items = messages.items ?? [];
@@ -132,7 +143,7 @@ export function MessagesPanel({ messages }) {
                   </p>
                   <p className="text-xs text-neutral-400 mt-2 line-clamp-2">{msg.message}</p>
                   <p className="text-[11px] text-neutral-600 mt-2">
-                    {msg.createdAt ? new Date(msg.createdAt).toLocaleString('id-ID') : ''}
+                    {formatTimestamp(msg.createdAt)}
                   </p>
                 </div>
 
@@ -167,7 +178,7 @@ export function MessagesPanel({ messages }) {
             <div className="bg-neutral-900/50 border border-neutral-700/60 rounded-xl p-4 text-xs space-y-1.5">
               <p className="text-neutral-400">Pengirim: <span className="text-white font-medium">{selected.name}</span></p>
               <p className="text-neutral-400">Email: <a href={`mailto:${selected.email}`} className="text-amber-400 hover:underline">{selected.email}</a></p>
-              <p className="text-neutral-400">Waktu: <span className="text-neutral-300">{selected.createdAt ? new Date(selected.createdAt).toLocaleString('id-ID') : '—'}</span></p>
+              <p className="text-neutral-400">Waktu: <span className="text-neutral-300">{formatTimestamp(selected.createdAt)}</span></p>
             </div>
             <div className="text-sm text-neutral-200 whitespace-pre-line leading-relaxed bg-neutral-900/30 border border-neutral-700/40 rounded-xl p-4">
               {selected.message}

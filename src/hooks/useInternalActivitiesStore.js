@@ -7,7 +7,7 @@ import {
 } from '@/lib/firestore';
 import { db } from '@/lib/firebase';
 import {
-  collection, query, where, getDocs, addDoc, serverTimestamp,
+  collection, query, where, getDocs,
 } from 'firebase/firestore';
 
 const COL_ACTIVITIES = 'internal_activities';

@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
             </div>
             <h1 className="text-2xl font-bold text-white">Admin Panel</h1>
             <p className="text-sm text-neutral-400 mt-1 italic">
-              "Kedamaian datang dari dalam diri.<br />Jangan mencarinya di luar."
+              &ldquo;Kedamaian datang dari dalam diri.<br />Jangan mencarinya di luar.&rdquo;
             </p>
           </div>
 
@@ -128,7 +128,7 @@ export default function AdminLoginPage() {
           </form>
 
           <p className="text-center text-xs text-neutral-600 mt-6">
-            "Jangan tinggal di masa lalu, jangan bermimpi tentang masa depan,<br />pusatkan pikiran pada saat ini."
+            &ldquo;Jangan tinggal di masa lalu, jangan bermimpi tentang masa depan,<br />pusatkan pikiran pada saat ini.&rdquo;
           </p>
         </div>
 

@@ -17,8 +17,10 @@ import {
 const MemberAuthContext = createContext(null);
 
 function stripSensitive(m) {
-  const { password, ...safe } = m;
-  return safe;
+  if (!m || !('password' in m)) return m;
+  const copy = { ...m };
+  delete copy.password;
+  return copy;
 }
 
 function sortMembersByName(list) {
@@ -47,47 +49,50 @@ export function MemberAuthProvider({ children }) {
         return;
       }
 
-      const idTokenResult = await user.getIdTokenResult(false);
-      const role = idTokenResult.claims.role ?? 'anggota_pmv';
+      try {
+        const idTokenResult = await user.getIdTokenResult(false);
+        const role = idTokenResult.claims.role ?? 'anggota_pmv';
 
-      if (role === 'superadmin' || role === 'ketua_umum' || role === 'sekretaris') {
+        if (role === 'superadmin' || role === 'ketua_umum' || role === 'sekretaris') {
+          setMember(null);
+          return;
+        }
+
+        const profile = await getDocument('members', user.uid);
+
+        // Bug Fix #6: Kalau profil Firestore sudah dihapus, paksa logout
+        if (!profile) {
+          await signOut(auth);
+          setMember(null);
+          return;
+        }
+
+        // Blokir akun inactive
+        if (profile.status === 'inactive') {
+          await signOut(auth);
+          setMember(null);
+          return;
+        }
+
+        setMember({
+          id:        user.uid,
+          uid:       user.uid,
+          name:      profile.name  || user.displayName || '',
+          email:     user.email,
+          phone:     profile.phone     ?? '',
+          birthDate: profile.birthDate ?? '',
+          gender:    profile.gender    ?? '',
+          role:      profile.role      ?? role,
+          status:    profile.status    ?? 'active',
+          joinedAt:  profile.joinedAt  ?? '',
+          loginAt:   new Date().toISOString(),
+        });
+      } catch (err) {
+        console.error('MemberAuthContext onAuthStateChanged:', err);
         setMember(null);
+      } finally {
         setLoading(false);
-        return;
       }
-
-      const profile = await getDocument('members', user.uid);
-
-      // Bug Fix #6: Kalau profil Firestore sudah dihapus, paksa logout
-      if (!profile) {
-        await signOut(auth);
-        setMember(null);
-        setLoading(false);
-        return;
-      }
-
-      // Blokir akun inactive
-      if (profile.status === 'inactive') {
-        await signOut(auth);
-        setMember(null);
-        setLoading(false);
-        return;
-      }
-
-      setMember({
-        id:        user.uid,
-        uid:       user.uid,
-        name:      profile.name  || user.displayName || '',
-        email:     user.email,
-        phone:     profile.phone     ?? '',
-        birthDate: profile.birthDate ?? '',
-        gender:    profile.gender    ?? '',
-        role:      profile.role      ?? role,
-        status:    profile.status    ?? 'active',
-        joinedAt:  profile.joinedAt  ?? '',
-        loginAt:   new Date().toISOString(),
-      });
-      setLoading(false);
     });
     return unsub;
   }, []);
@@ -144,11 +149,27 @@ export function MemberAuthProvider({ children }) {
       return { success: false, message: 'Password minimal 6 karakter.' };
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Cek duplikasi email di koleksi members sebelum membuat akun Auth
+    const existingRes = await getCollectionResult('members');
+    if (existingRes.success) {
+      const duplicate = existingRes.data.some(
+        (m) => String(m.email ?? '').trim().toLowerCase() === normalizedEmail
+      );
+      if (duplicate) {
+        return {
+          success: false,
+          message: `Email "${normalizedEmail}" sudah terdaftar di database.`,
+        };
+      }
+    }
+
     try {
       // Buat akun Firebase Auth via secondary app
       // (tidak mengganggu sesi admin/pengurus yang sedang aktif)
       const { uid } = await createMemberAccount(
-        email.trim().toLowerCase(),
+        normalizedEmail,
         password,
         name.trim()
       );
@@ -156,7 +177,7 @@ export function MemberAuthProvider({ children }) {
       // Simpan profil ke Firestore
       const firestoreRes = await setDocument('members', uid, {
         name:      name.trim(),
-        email:     email.trim().toLowerCase(),
+        email:     normalizedEmail,
         phone,
         birthDate,
         gender,
@@ -188,36 +209,17 @@ export function MemberAuthProvider({ children }) {
   }, []);
 
   const updateMemberByAdmin = useCallback(async (uid, patch) => {
-    // Bug Fix #1: Pisahkan password dari patch Firestore
+    // Pisahkan password dari patch Firestore (password user lain hanya bisa diubah via Admin SDK)
     const { password, ...firestorePatch } = patch;
 
     // Update data Firestore
     const res = await updateDocument('members', uid, firestorePatch);
     if (!res.success) return res;
 
-    // Bug Fix #1: Kalau ada password baru, update di Firebase Auth via secondary app
     if (password && password.length >= 6) {
-      try {
-        const { getAuth: getSecondaryAuth } = await import('firebase/auth');
-        const { initializeApp }             = await import('firebase/app');
-
-        const firebaseConfig = {
-          apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
-          authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-          projectId:         import.meta.env.VITE_FIREBASE_PROJECT_ID,
-          storageBucket:     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-          messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-          appId:             import.meta.env.VITE_FIREBASE_APP_ID,
-        };
-
-        // Kita tidak bisa update password user lain dari client SDK
-        // — ini hanya bisa via Admin SDK (server-side)
-        // Simpan flag agar admin tahu password perlu direset manual
-        await updateDocument('members', uid, { passwordResetNeeded: true });
-        console.warn(`Password update for uid=${uid} requires Admin SDK. Flag set.`);
-      } catch (e) {
-        console.error('Password update warning:', e);
-      }
+      // Simpan flag agar admin tahu password perlu direset manual / via email reset
+      await updateDocument('members', uid, { passwordResetNeeded: true });
+      console.warn(`Password update for uid=${uid} requires Admin SDK or user password reset.`);
     }
 
     return res;

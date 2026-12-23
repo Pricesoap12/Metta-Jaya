@@ -1,17 +1,35 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, Lock, User, Users, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, Users, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { usePengurusAuth } from '@/contexts/PengurusAuthContext';
+import { sendPasswordReset } from '@/lib/firebase';
 import pmvmjGif from '@/assets/PMVMJ.gif';
 
 export default function PengurusLoginPage() {
   const { login } = usePengurusAuth();
   const navigate  = useNavigate();
 
-  const [form, setForm]     = useState({ email: '', password: '' });
-  const [showPw, setShowPw] = useState(false);
-  const [error, setError]   = useState('');
-  const [loading, setLoading] = useState(false);
+  const [form, setForm]           = useState({ email: '', password: '' });
+  const [showPw, setShowPw]       = useState(false);
+  const [error, setError]         = useState('');
+  const [loading, setLoading]     = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetStatus, setResetStatus] = useState({ type: '', text: '' });
+  const [resetLoading, setResetLoading] = useState(false);
+
+  const handleResetSubmit = async (e) => {
+    e.preventDefault();
+    setResetStatus({ type: '', text: '' });
+    if (!resetEmail.trim()) {
+      setResetStatus({ type: 'error', text: 'Email wajib diisi.' });
+      return;
+    }
+    setResetLoading(true);
+    const res = await sendPasswordReset(resetEmail);
+    setResetLoading(false);
+    setResetStatus({ type: res.success ? 'success' : 'error', text: res.message });
+  };
 
   const handleChange = (e) => {
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -55,12 +73,68 @@ export default function PengurusLoginPage() {
             </div>
             <h1 className="text-xl font-bold text-white">PMVMJ</h1>
             <p className="text-sm text-white/40 mt-1 italic">
-              "Seribu lilin dapat dinyalakan dari satu lilin,<br />dan lilin itu tidak akan redup."
+              &ldquo;Seribu lilin dapat dinyalakan dari satu lilin,<br />dan lilin itu tidak akan redup.&rdquo;
             </p>
           </div>
 
           {/* Body */}
           <div className="px-8 py-7">
+            {forgotMode ? (
+              <form onSubmit={handleResetSubmit} className="space-y-4">
+                <div className="text-center mb-2">
+                  <h2 className="text-base font-bold text-white">Lupa Password</h2>
+                  <p className="text-xs text-white/45 mt-1">
+                    Masukkan email akun pengurus. Link reset password akan dikirim ke email kamu.
+                  </p>
+                </div>
+
+                {resetStatus.text && (
+                  <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm border ${
+                    resetStatus.type === 'success'
+                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                      : 'bg-red-500/10 border-red-500/20 text-red-400'
+                  }`}>
+                    {resetStatus.type === 'success'
+                      ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      : <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />}
+                    <span>{resetStatus.text}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-medium text-white/60 uppercase tracking-wider mb-1.5">
+                    Email
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                    <input
+                      type="email"
+                      value={resetEmail}
+                      onChange={(e) => { setResetEmail(e.target.value); setResetStatus({ type: '', text: '' }); }}
+                      placeholder="email@kamu.com"
+                      autoComplete="email"
+                      className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-white/25 focus:outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/30 transition"
+                    />
+                  </div>
+                </div>
+
+                <button type="submit" disabled={resetLoading}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-bold text-sm hover:from-emerald-400 hover:to-teal-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+                  {resetLoading ? (
+                    <><div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> Mengirim...</>
+                  ) : 'Kirim Email Reset Password'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setForgotMode(false); setResetStatus({ type: '', text: '' }); }}
+                  className="w-full py-2 text-xs text-white/50 hover:text-white transition flex items-center justify-center gap-1.5"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Login
+                </button>
+              </form>
+            ) : (
+            <>
             {error && (
               <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 mb-5 text-red-400 text-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" /> {error}
@@ -89,9 +163,18 @@ export default function PengurusLoginPage() {
 
               {/* Password */}
               <div>
-                <label className="block text-xs font-medium text-white/60 uppercase tracking-wider mb-1.5">
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-medium text-white/60 uppercase tracking-wider">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => { setForgotMode(true); setResetEmail(form.email); setError(''); }}
+                    className="text-xs text-emerald-400 hover:text-emerald-300 transition"
+                  >
+                    Lupa password?
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                   <input
@@ -117,6 +200,8 @@ export default function PengurusLoginPage() {
                 ) : 'Masuk ke Dashboard Pengurus'}
               </button>
             </form>
+            </>
+            )}
           </div>
         </div>
 

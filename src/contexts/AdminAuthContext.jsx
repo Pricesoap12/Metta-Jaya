@@ -20,22 +20,28 @@ export function AdminAuthProvider({ children }) {
         return;
       }
 
-      // Baca token dari cache (tidak force refresh) agar cepat
-      const idTokenResult = await user.getIdTokenResult(false);
-      const role = idTokenResult.claims.role ?? '';
+      try {
+        // Baca token dari cache (tidak force refresh) agar cepat
+        const idTokenResult = await user.getIdTokenResult(false);
+        const role = idTokenResult.claims.role ?? '';
 
-      if (role !== 'superadmin') {
+        if (role !== 'superadmin') {
+          setAdmin(null);
+        } else {
+          setAdmin({
+            uid:     user.uid,
+            email:   user.email,
+            name:    user.displayName || 'Super Admin',
+            role,
+            loginAt: new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        console.error('AdminAuthContext onAuthStateChanged:', err);
         setAdmin(null);
-      } else {
-        setAdmin({
-          uid:     user.uid,
-          email:   user.email,
-          name:    user.displayName || 'Super Admin',
-          role,
-          loginAt: new Date().toISOString(),
-        });
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
     return unsub;
   }, []);

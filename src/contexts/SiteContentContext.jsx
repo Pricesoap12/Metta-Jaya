@@ -5,6 +5,8 @@ import { EVENTS }                             from '@/data/events';
 import { GALLERY, GALLERY_CATEGORIES }        from '@/data/gallery';
 import { ACTIVITIES }                         from '@/data/activities';
 import { TIMELINE }                           from '@/data/timeline';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth }               from '@/lib/firebase';
 import {
   getCollection,
   getDocument,
@@ -15,6 +17,8 @@ import {
   subscribeCollection,
   seedCollection,
 } from '@/lib/firestore';
+
+const STAFF_ROLES = ['superadmin', 'ketua_umum', 'sekretaris'];
 
 // ── Koleksi Firestore ─────────────────────────────────────────────────────
 const COL = {
@@ -44,19 +48,12 @@ export function SiteContentProvider({ children }) {
   const [timelineItems,     setTimelineItems]  = useState(TIMELINE);
   const [contactMessages,   setContactMessages]= useState([]);
 
-  // ── Seed & subscribe realtime saat mount ─────────────────────────────────
+  // ── Subscribe realtime konten publik saat mount ─────────────────────────
   useEffect(() => {
     let unsubs = [];
 
     async function init() {
       setLoading(true);
-
-      // Seed data awal jika Firestore masih kosong
-      await Promise.all([
-        seedCollection(COL.NEWS_CATS,    NEWS_CATEGORIES,    'id'),
-        seedCollection(COL.GALLERY_CATS, GALLERY_CATEGORIES, 'id'),
-        seedCollection(COL.ACTIVITIES,   ACTIVITIES,         'id'),
-      ]);
 
       // Hero config — dokumen tunggal
       const heroCfg = await getDocument(COL.HERO, 'hero');
@@ -65,7 +62,7 @@ export function SiteContentProvider({ children }) {
         setAutoplayState(heroCfg.autoplay ?? HERO_AUTOPLAY_INTERVAL);
       }
 
-      // Subscribe realtime ke semua collection konten
+      // Subscribe realtime ke semua collection konten publik
       unsubs.push(subscribeCollection(COL.NEWS,         setNewsItems,       'createdAt'));
       unsubs.push(subscribeCollection(COL.NEWS_CATS,    setNewsCategories));
       unsubs.push(subscribeCollection(COL.EVENTS,       setEventsItems,     'createdAt'));
@@ -73,13 +70,54 @@ export function SiteContentProvider({ children }) {
       unsubs.push(subscribeCollection(COL.GALLERY_CATS, setGalleryCats));
       unsubs.push(subscribeCollection(COL.ACTIVITIES,   setActivitiesItems));
       unsubs.push(subscribeCollection(COL.TIMELINE,     setTimelineItems));
-      unsubs.push(subscribeCollection(COL.MESSAGES,     setContactMessages, 'createdAt'));
 
       setLoading(false);
     }
 
     init();
     return () => unsubs.forEach((u) => u());
+  }, []);
+
+  // ── Subscribe messages & seed awal hanya untuk staff yang login ──────────
+  useEffect(() => {
+    let unsubMessages = null;
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      if (unsubMessages) {
+        unsubMessages();
+        unsubMessages = null;
+      }
+
+      if (!user) {
+        setContactMessages([]);
+        return;
+      }
+
+      try {
+        const idTokenResult = await user.getIdTokenResult(false);
+        const role = idTokenResult.claims.role ?? '';
+        if (!STAFF_ROLES.includes(role)) {
+          setContactMessages([]);
+          return;
+        }
+
+        // Seed data awal jika Firestore masih kosong (hanya dijalankan oleh staff)
+        await Promise.all([
+          seedCollection(COL.NEWS_CATS,    NEWS_CATEGORIES,    'id'),
+          seedCollection(COL.GALLERY_CATS, GALLERY_CATEGORIES, 'id'),
+          seedCollection(COL.ACTIVITIES,   ACTIVITIES,         'id'),
+        ]);
+
+        unsubMessages = subscribeCollection(COL.MESSAGES, setContactMessages, 'createdAt');
+      } catch (err) {
+        console.error('SiteContentContext staff subscription:', err);
+        setContactMessages([]);
+      }
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubMessages) unsubMessages();
+    };
   }, []);
 
   const refreshContent = useCallback(async () => {

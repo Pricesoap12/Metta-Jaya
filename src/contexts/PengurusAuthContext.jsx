@@ -28,23 +28,29 @@ export function PengurusAuthProvider({ children }) {
         return;
       }
 
-      // Baca token dari cache (tidak force refresh) agar cepat
-      const idTokenResult = await user.getIdTokenResult(false);
-      const role = idTokenResult.claims.role ?? '';
+      try {
+        // Baca token dari cache (tidak force refresh) agar cepat
+        const idTokenResult = await user.getIdTokenResult(false);
+        const role = idTokenResult.claims.role ?? '';
 
-      if (!PENGURUS_ROLES.includes(role)) {
+        if (!PENGURUS_ROLES.includes(role)) {
+          setPengurus(null);
+        } else {
+          setPengurus({
+            uid:     user.uid,
+            email:   user.email,
+            name:    user.displayName || role,
+            role,
+            avatar:  user.displayName?.charAt(0)?.toUpperCase() ?? 'P',
+            loginAt: new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        console.error('PengurusAuthContext onAuthStateChanged:', err);
         setPengurus(null);
-      } else {
-        setPengurus({
-          uid:     user.uid,
-          email:   user.email,
-          name:    user.displayName || role,
-          role,
-          avatar:  user.displayName?.charAt(0)?.toUpperCase() ?? 'P',
-          loginAt: new Date().toISOString(),
-        });
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
     return unsub;
   }, []);
@@ -95,7 +101,12 @@ export function PengurusAuthProvider({ children }) {
   }, [pengurus]);
 
   const getRequests = useCallback(async () => {
-    return getCollection('member_requests', 'createdAt');
+    const list = await getCollection('member_requests', 'createdAt');
+    return [...list].sort((a, b) => {
+      const ta = a.submittedAt ? Date.parse(a.submittedAt) : (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
+      const tb = b.submittedAt ? Date.parse(b.submittedAt) : (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
+      return tb - ta;
+    });
   }, []);
 
   const approveRequest = useCallback(async (id) => {
@@ -113,6 +124,23 @@ export function PengurusAuthProvider({ children }) {
     });
   }, []);
 
+  const deleteRequest = useCallback(async (id) => {
+    return deleteDocument('member_requests', id);
+  }, []);
+
+  const clearRequestHistory = useCallback(async (ids) => {
+    if (!Array.isArray(ids) || ids.length === 0) return { success: true, deleted: 0 };
+    const results = await Promise.all(ids.map((id) => deleteDocument('member_requests', id)));
+    const failed  = results.filter((r) => !r.success);
+    if (failed.length > 0) {
+      return {
+        success: false,
+        message: failed[0].message || `Gagal menghapus ${failed.length} riwayat permohonan.`,
+      };
+    }
+    return { success: true, deleted: ids.length };
+  }, []);
+
   return (
     <PengurusAuthContext.Provider value={{
       pengurus,
@@ -126,6 +154,8 @@ export function PengurusAuthProvider({ children }) {
       getRequests,
       approveRequest,
       rejectRequest,
+      deleteRequest,
+      clearRequestHistory,
     }}>
       {children}
     </PengurusAuthContext.Provider>

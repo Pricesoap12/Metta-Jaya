@@ -91,7 +91,7 @@ export function NewsPanel({ news }) {
   };
 
   const filtered = news.items.filter(
-    (n) => n.titleId.toLowerCase().includes(search.toLowerCase())
+    (n) => String(n.titleId ?? '').toLowerCase().includes(search.toLowerCase())
   );
 
   const columns = [

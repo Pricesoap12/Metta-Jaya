@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Newspaper, CalendarDays, Images, Activity,
-  Clock, Users, ClipboardList, Mail, Zap, LogOut, Menu, X, ExternalLink, Database,
+  Clock, Users, ClipboardList, Mail, Zap, KeyRound, LogOut, Menu, X, ExternalLink, Database,
 } from 'lucide-react';
-import { usePengurusAuth } from '@/contexts/PengurusAuthContext';
-import { useAdminStore }    from '@/hooks/useAdminStore';
+import { usePengurusAuth }    from '@/contexts/PengurusAuthContext';
+import { useSiteContent }     from '@/contexts/SiteContentContext';
+import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 
 // Panels
 import { NewsPanel }               from '@/pages/admin/panels/NewsPanel';
@@ -30,6 +31,7 @@ const NAV_ALL = [
   { id: 'members',             label: 'Kelola Anggota',     icon: Users,           roles: ['ketua_umum', 'sekretaris'] },
   { id: 'messages',            label: 'Pesan Masuk',        icon: Mail,            roles: ['ketua_umum', 'sekretaris'] },
   { id: 'requests',            label: 'Permohonan',         icon: ClipboardList,   roles: ['ketua_umum'] }, // ketua only
+  { id: 'password',            label: 'Ganti Password',     icon: KeyRound,        roles: ['ketua_umum', 'sekretaris'] },
 ];
 
 // ── Overview panel ────────────────────────────────────────────────────────────
@@ -142,7 +144,7 @@ function SidebarContent({
 export default function PengurusDashboardPage() {
   const { pengurus, isKetua, logout, getRequests } = usePengurusAuth();
   const navigate = useNavigate();
-  const store    = useAdminStore();
+  const store    = useSiteContent();
 
   const [activePanel, setActivePanel] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -159,7 +161,7 @@ export default function PengurusDashboardPage() {
   const role = pengurus?.role;
   const nav  = NAV_ALL.filter((n) => n.roles.includes(role));
 
-  const handleLogout = () => { logout(); navigate('/pengurus/login', { replace: true }); };
+  const handleLogout = async () => { await logout(); navigate('/pengurus/login', { replace: true }); };
   const handleNav    = (id) => { setActivePanel(id); setSidebarOpen(false); };
 
   const renderPanel = () => {
@@ -173,6 +175,19 @@ export default function PengurusDashboardPage() {
       case 'members':             return <MemberManagementPanel />;
       case 'messages':            return <MessagesPanel messages={store.messages} />;
       case 'requests':            return isKetua ? <RequestsPanel /> : null;
+      case 'password':            return (
+        <div className="max-w-md space-y-5">
+          <div>
+            <h2 className="text-lg font-bold text-white">Ganti Password</h2>
+            <p className="text-xs text-neutral-400 mt-0.5">
+              Perbarui password akun {role?.replace('_', ' ')} ({pengurus?.email}).
+            </p>
+          </div>
+          <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-6">
+            <ChangePasswordForm variant="dashboard" />
+          </div>
+        </div>
+      );
       default:                    return <OverviewPengurus store={store} isKetua={isKetua} pendingCount={pendingCount} />;
     }
   };

@@ -10,7 +10,7 @@ import {
   collection, doc,
   getDocs, getDoc,
   addDoc, setDoc, updateDoc, deleteDoc,
-  query, orderBy, where, serverTimestamp,
+  query, orderBy, serverTimestamp,
   onSnapshot, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';

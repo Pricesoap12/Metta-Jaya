@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   Eye, EyeOff, Lock, Mail, Users, AlertCircle,
   CheckCircle2, LogOut, ChevronRight, Info,
-  Zap, Calendar, MapPin, ClipboardCheck, Clock,
+  Zap, Calendar, MapPin, ClipboardCheck, Clock, ArrowLeft, KeyRound,
 } from 'lucide-react';
 import { useMemberAuth }              from '@/contexts/MemberAuthContext';
 import { useInternalActivitiesStore } from '@/hooks/useInternalActivitiesStore';
+import { sendPasswordReset }          from '@/lib/firebase';
+import { ChangePasswordForm }         from '@/components/ChangePasswordForm';
 import pmvmjGif from '@/assets/PMVMJ.gif';
 
 const inputCls =
@@ -49,9 +51,13 @@ function PasswordInput({ value, onChange }) {
 
 function LoginForm() {
   const { login } = useMemberAuth();
-  const [form, setForm]       = useState({ email: '', password: '' });
-  const [error, setError]     = useState('');
-  const [loading, setLoading] = useState(false);
+  const [form, setForm]               = useState({ email: '', password: '' });
+  const [error, setError]             = useState('');
+  const [loading, setLoading]         = useState(false);
+  const [forgotMode, setForgotMode]   = useState(false);
+  const [resetEmail, setResetEmail]   = useState('');
+  const [resetStatus, setResetStatus] = useState({ type: '', text: '' });
+  const [resetLoading, setResetLoading] = useState(false);
 
   const set = (k) => (e) => { setForm((p) => ({ ...p, [k]: e.target.value })); setError(''); };
 
@@ -63,6 +69,66 @@ function LoginForm() {
     setLoading(false);
     if (!result.success) setError(result.message);
   };
+
+  const handleResetSubmit = async (e) => {
+    e.preventDefault();
+    setResetStatus({ type: '', text: '' });
+    if (!resetEmail.trim()) {
+      setResetStatus({ type: 'error', text: 'Email wajib diisi.' });
+      return;
+    }
+    setResetLoading(true);
+    const res = await sendPasswordReset(resetEmail);
+    setResetLoading(false);
+    setResetStatus({ type: res.success ? 'success' : 'error', text: res.message });
+  };
+
+  if (forgotMode) {
+    return (
+      <form onSubmit={handleResetSubmit} className="space-y-4">
+        <div className="text-center mb-1">
+          <h2 className="text-sm font-bold text-white">Lupa Password</h2>
+          <p className="text-xs text-white/45 mt-1">
+            Masukkan email kamu untuk menerima link reset password.
+          </p>
+        </div>
+        {resetStatus.text && (
+          <div className={`flex items-start gap-2 rounded-xl px-4 py-3 text-xs border ${
+            resetStatus.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+              : 'bg-red-500/10 border-red-500/20 text-red-400'
+          }`}>
+            {resetStatus.type === 'success'
+              ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              : <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />}
+            <span>{resetStatus.text}</span>
+          </div>
+        )}
+        <Field label="Email">
+          <div className="relative">
+            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+            <input type="email" value={resetEmail}
+              onChange={(e) => { setResetEmail(e.target.value); setResetStatus({ type: '', text: '' }); }}
+              placeholder="email@kamu.com" autoComplete="email"
+              className={`${inputCls} pl-10`} />
+          </div>
+        </Field>
+        <button type="submit" disabled={resetLoading}
+          className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-neutral-900 font-bold text-sm hover:from-amber-400 hover:to-yellow-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
+          {resetLoading ? (
+            <><div className="w-4 h-4 border-2 border-neutral-900/20 border-t-neutral-900 rounded-full animate-spin" /> Mengirim...</>
+          ) : 'Kirim Email Reset'}
+        </button>
+        <button
+          type="button"
+          onClick={() => { setForgotMode(false); setResetStatus({ type: '', text: '' }); }}
+          className="w-full py-2 text-xs text-white/50 hover:text-white transition flex items-center justify-center gap-1.5"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Login
+        </button>
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -79,9 +145,19 @@ function LoginForm() {
             className={`${inputCls} pl-10`} />
         </div>
       </Field>
-      <Field label="Password">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-medium text-white/60 uppercase tracking-wider">Password</label>
+          <button
+            type="button"
+            onClick={() => { setForgotMode(true); setResetEmail(form.email); setError(''); }}
+            className="text-xs text-amber-400 hover:text-amber-300 transition"
+          >
+            Lupa password?
+          </button>
+        </div>
         <PasswordInput value={form.password} onChange={set('password')} />
-      </Field>
+      </div>
       <button type="submit" disabled={loading}
         className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-neutral-900 font-bold text-sm hover:from-amber-400 hover:to-yellow-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 mt-2">
         {loading ? (
@@ -296,8 +372,9 @@ function MemberPortal() {
 
       <div className="flex bg-white/5 rounded-xl p-1 gap-1">
         {[
-          { id: 'profil',    label: 'Profil',    icon: Users },
-          { id: 'aktivitas', label: 'Aktivitas', icon: Zap   },
+          { id: 'profil',    label: 'Profil',    icon: Users    },
+          { id: 'aktivitas', label: 'Aktivitas', icon: Zap      },
+          { id: 'password',  label: 'Password',  icon: KeyRound },
         ].map(({ id, label, icon: Icon }) => (
           <button key={id} onClick={() => setTab(id)}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition ${
@@ -318,8 +395,12 @@ function MemberPortal() {
             </div>
           ))}
         </div>
-      ) : (
+      ) : tab === 'aktivitas' ? (
         <AktivitasTab member={member} />
+      ) : (
+        <div className="bg-white/[0.04] border border-white/10 rounded-xl p-4">
+          <ChangePasswordForm variant="portal" />
+        </div>
       )}
 
       <div className="flex flex-col gap-2 pt-1">
@@ -337,7 +418,7 @@ function MemberPortal() {
 }
 
 export default function MemberLoginPage() {
-  const { isLoggedIn } = useMemberAuth();
+  const { isLoggedIn, loading } = useMemberAuth();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-neutral-950 via-neutral-900 to-stone-950 flex items-center justify-center p-4 relative overflow-hidden">
@@ -352,11 +433,15 @@ export default function MemberLoginPage() {
             <img src={pmvmjGif} alt="Logo PMVMJ" className="w-14 h-14 object-contain mx-auto mb-4 rounded-xl" />
             <h1 className="text-xl font-bold text-white">PMVMJ</h1>
             <p className="text-sm text-white/40 mt-1 italic">
-              "Pikiran adalah segalanya. Apa yang kamu pikirkan, itulah kamu."
+              &ldquo;Pikiran adalah segalanya. Apa yang kamu pikirkan, itulah kamu.&rdquo;
             </p>
           </div>
           <div className="px-8 py-7">
-            {isLoggedIn ? <MemberPortal /> : <LoginForm />}
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <div className="w-6 h-6 border-2 border-amber-400/20 border-t-amber-400 rounded-full animate-spin" />
+              </div>
+            ) : isLoggedIn ? <MemberPortal /> : <LoginForm />}
           </div>
         </div>
         <p className="text-center mt-5">
