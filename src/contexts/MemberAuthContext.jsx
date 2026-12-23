@@ -3,9 +3,8 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-  updateProfile,
 } from 'firebase/auth';
-import { auth, createMemberAuth } from '@/lib/firebase';
+import { auth, createMemberAccount } from '@/lib/firebase';
 import {
   getCollection,
   getDocument,
@@ -130,25 +129,16 @@ export function MemberAuthProvider({ children }) {
       return { success: false, message: 'Password minimal 6 karakter.' };
     }
 
-    let createdUid = null;
-    let cleanupFn  = null;
-
     try {
-      // Gunakan secondary app agar sesi admin/pengurus tidak ter-logout
-      const { uid, user, cleanup } = await createMemberAuth(
+      // Buat akun Firebase Auth via secondary app
+      // (tidak mengganggu sesi admin/pengurus yang sedang aktif)
+      const { uid } = await createMemberAccount(
         email.trim().toLowerCase(),
-        password
+        password,
+        name.trim()
       );
-      createdUid = uid;
-      cleanupFn  = cleanup;
 
-      await updateProfile(user, { displayName: name.trim() });
-
-      // Cleanup secondary app sebelum tulis Firestore
-      await cleanup();
-      cleanupFn = null;
-
-      // Bug Fix #2: Simpan ke Firestore — kalau gagal, auth sudah terlanjur dibuat
+      // Simpan profil ke Firestore
       const firestoreRes = await setDocument('members', uid, {
         name:      name.trim(),
         email:     email.trim().toLowerCase(),
@@ -161,21 +151,21 @@ export function MemberAuthProvider({ children }) {
       });
 
       if (!firestoreRes.success) {
-        console.error(`ORPHAN AUTH: uid=${uid} email=${email} - Firestore write failed`);
-        return { success: false, message: 'Gagal menyimpan data anggota. Coba lagi.' };
+        // Auth sudah terbuat tapi Firestore gagal
+        // Catat sebagai orphan — perlu hapus manual via Firebase Console
+        console.error(`ORPHAN AUTH uid=${uid} email=${email}: Firestore write failed`);
+        return { success: false, message: 'Akun dibuat tapi gagal simpan profil. Hubungi developer.' };
       }
 
       return { success: true, id: uid };
     } catch (err) {
-      // Cleanup secondary auth kalau masih ada
-      if (cleanupFn) {
-        try { await cleanupFn(); } catch {}
-      }
       const msg = err.code === 'auth/email-already-in-use'
         ? 'Email sudah terdaftar.'
         : err.code === 'auth/invalid-email'
         ? 'Format email tidak valid.'
-        : err.message;
+        : err.code === 'auth/weak-password'
+        ? 'Password terlalu lemah, minimal 6 karakter.'
+        : `Gagal membuat akun: ${err.message}`;
       return { success: false, message: msg };
     }
   }, []);

@@ -4,7 +4,12 @@
 
 import { initializeApp, getApps, deleteApp } from 'firebase/app';
 import { getFirestore }                      from 'firebase/firestore';
-import { getAuth }                           from 'firebase/auth';
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signOut as fbSignOut,
+} from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
@@ -23,40 +28,46 @@ export const auth = getAuth(app);
 export default app;
 
 /**
- * createMemberAuth
+ * createMemberAccount
  *
- * Secondary Firebase App untuk membuat akun anggota baru tanpa
- * mengganggu sesi admin/pengurus yang sedang aktif.
+ * Membuat akun Firebase Auth anggota baru menggunakan secondary app
+ * sehingga sesi admin/pengurus yang sedang aktif tidak ter-logout.
  *
- * Mengembalikan { uid, user, cleanup }
- * — panggil cleanup() setelah selesai untuk hapus secondary app.
+ * Firebase selalu auto sign-in akun yang baru dibuat via
+ * createUserWithEmailAndPassword — secondary app mencegah hal ini
+ * menimpa sesi utama.
+ *
+ * @returns {{ uid: string }} UID akun yang baru dibuat
+ * @throws jika email sudah terdaftar atau format tidak valid
  */
-export async function createMemberAuth(email, password) {
-  const { initializeApp: initSecondary }                      = await import('firebase/app');
-  const { getAuth: getSecondaryAuth,
-          createUserWithEmailAndPassword }                    = await import('firebase/auth');
-
-  const secondaryApp  = initSecondary(firebaseConfig, `secondary-${Date.now()}`);
-  const secondaryAuth = getSecondaryAuth(secondaryApp);
-
-  const cleanup = async () => {
-    try {
-      await secondaryAuth.signOut();
-    } catch {}
-    try {
-      await deleteApp(secondaryApp);
-    } catch {}
-  };
+export async function createMemberAccount(email, password, displayName) {
+  // Buat secondary app dengan nama unik
+  const secondaryAppName = `member-create-${Date.now()}`;
+  const secondaryApp     = initializeApp(firebaseConfig, secondaryAppName);
+  const secondaryAuth    = getAuth(secondaryApp);
 
   try {
-    const credential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
-    return {
-      uid:     credential.user.uid,
-      user:    credential.user,
-      cleanup,
-    };
-  } catch (err) {
-    await cleanup();
-    throw err;
+    // Buat akun di secondary app — tidak mempengaruhi sesi utama
+    const credential = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      email.trim().toLowerCase(),
+      password
+    );
+
+    // Set display name
+    if (displayName) {
+      await updateProfile(credential.user, { displayName: displayName.trim() });
+    }
+
+    const uid = credential.user.uid;
+
+    // Sign out dari secondary auth
+    await fbSignOut(secondaryAuth);
+
+    return { uid };
+  } finally {
+    // Selalu hapus secondary app, baik sukses maupun gagal
+    // deleteApp mengembalikan Promise — tunggu selesai
+    await deleteApp(secondaryApp).catch(() => {});
   }
 }
