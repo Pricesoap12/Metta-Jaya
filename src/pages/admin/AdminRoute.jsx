@@ -3,9 +3,14 @@ import { useAdminAuth } from '@/contexts/AdminAuthContext';
 
 /**
  * AdminRoute — protects all /admin/* routes.
- * Redirects unauthenticated visitors to /admin/login.
+ * Tunggu loading selesai sebelum redirect agar tidak
+ * memaksa user login dua kali.
  */
 export default function AdminRoute() {
-  const { isAuthenticated } = useAdminAuth();
+  const { isAuthenticated, loading } = useAdminAuth();
+
+  // Masih inisialisasi Firebase Auth — jangan redirect dulu
+  if (loading) return null;
+
   return isAuthenticated ? <Outlet /> : <Navigate to="/admin/login" replace />;
 }

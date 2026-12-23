@@ -12,7 +12,6 @@ export function AdminAuthProvider({ children }) {
   const [admin, setAdmin]     = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Pantau status auth Firebase secara realtime
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!user) {
@@ -21,11 +20,10 @@ export function AdminAuthProvider({ children }) {
         return;
       }
 
-      // Ambil token dengan force refresh agar custom claims terbaru
-      const idTokenResult = await user.getIdTokenResult(true);
+      // Baca token dari cache (tidak force refresh) agar cepat
+      const idTokenResult = await user.getIdTokenResult(false);
       const role = idTokenResult.claims.role ?? '';
 
-      // Hanya izinkan superadmin masuk ke admin context
       if (role !== 'superadmin') {
         setAdmin(null);
       } else {

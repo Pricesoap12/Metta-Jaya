@@ -28,7 +28,8 @@ export function PengurusAuthProvider({ children }) {
         return;
       }
 
-      const idTokenResult = await user.getIdTokenResult(true);
+      // Baca token dari cache (tidak force refresh) agar cepat
+      const idTokenResult = await user.getIdTokenResult(false);
       const role = idTokenResult.claims.role ?? '';
 
       if (!PENGURUS_ROLES.includes(role)) {

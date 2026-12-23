@@ -34,7 +34,8 @@ export function MemberAuthProvider({ children }) {
         return;
       }
 
-      const idTokenResult = await user.getIdTokenResult(true);
+      // Baca token dari cache (tidak force refresh) agar cepat
+      const idTokenResult = await user.getIdTokenResult(false);
       const role = idTokenResult.claims.role ?? 'anggota_pmv';
 
       // Hanya anggota biasa yang masuk member context
