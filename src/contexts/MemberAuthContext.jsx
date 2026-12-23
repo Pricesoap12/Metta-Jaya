@@ -151,10 +151,12 @@ export function MemberAuthProvider({ children }) {
       });
 
       if (!firestoreRes.success) {
-        // Auth sudah terbuat tapi Firestore gagal
-        // Catat sebagai orphan — perlu hapus manual via Firebase Console
-        console.error(`ORPHAN AUTH uid=${uid} email=${email}: Firestore write failed`);
-        return { success: false, message: 'Akun dibuat tapi gagal simpan profil. Hubungi developer.' };
+        // Auth sudah terbuat tapi Firestore gagal — kemungkinan Security Rules
+        console.error(`ORPHAN AUTH uid=${uid} email=${email}: ${firestoreRes.message}`);
+        return {
+          success: false,
+          message: `Akun Auth berhasil dibuat (UID: ${uid}) tapi profil gagal disimpan ke database. Kemungkinan masalah Security Rules Firestore. Pesan error: ${firestoreRes.message}`,
+        };
       }
 
       return { success: true, id: uid };
