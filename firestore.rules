@@ -1,0 +1,115 @@
+rules_version = '2';
+
+// Firestore Security Rules untuk PMVMJ Website
+// Deploy via Firebase Console -> Firestore Database -> Rules
+// atau CLI: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() ? request.auth.token.role : null;
+    }
+
+    function isSuperAdmin() {
+      return role() == 'superadmin';
+    }
+
+    function isKetua() {
+      return role() == 'ketua_umum';
+    }
+
+    function isSekretaris() {
+      return role() == 'sekretaris';
+    }
+
+    // Staff = superadmin, ketua_umum, sekretaris
+    function isStaff() {
+      return isSuperAdmin() || isKetua() || isSekretaris();
+    }
+
+    // ── Koleksi members (FIX BUG #1) ─────────────────────────────────────────
+    // superadmin, ketua_umum, dan sekretaris BOLEH membaca seluruh daftar anggota.
+    // Anggota biasa hanya boleh membaca profil miliknya sendiri.
+    // Write dibatasi untuk superadmin & ketua_umum (sekretaris lewat member_requests).
+    match /members/{memberId} {
+      allow read: if isStaff() || (isSignedIn() && request.auth.uid == memberId);
+      allow create, update, delete: if isSuperAdmin() || isKetua();
+    }
+
+    // ── Permohonan anggota (Sekretaris -> Ketua Umum) ────────────────────────
+    match /member_requests/{requestId} {
+      allow read: if isStaff();
+      allow create: if isSekretaris() || isKetua() || isSuperAdmin();
+      allow update, delete: if isKetua() || isSuperAdmin();
+    }
+
+    // ── Konten publik website ────────────────────────────────────────────────
+    match /site_config/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /news/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /news_categories/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /events/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /gallery/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /gallery_categories/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /activities/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /timeline/{docId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    // ── Pesan masuk (Form Kontak) ────────────────────────────────────────────
+    // Publik hanya bisa mengirim pesan (create).
+    // Hanya staff yang boleh membaca, mengubah status, dan menghapus pesan.
+    match /messages/{messageId} {
+      allow create: if true;
+      allow read, update, delete: if isStaff();
+    }
+
+    // ── Aktivitas internal & kehadiran ───────────────────────────────────────
+    match /internal_activities/{activityId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    // Catatan: Saat ini AktivitasTab menghitung kuota dari seluruh dokumen attendance.
+    // Oleh karena itu read dibuka untuk user login; untuk privasi lebih ketat di masa depan,
+    // simpan attendeeCount langsung di dokumen internal_activities lalu batasi read ke staff/pemilik.
+    match /attendance/{attendanceId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.memberId == request.auth.uid;
+      allow delete: if isStaff();
+      allow update: if isStaff();
+    }
+  }
+}

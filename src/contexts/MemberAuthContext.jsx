@@ -6,11 +6,12 @@ import {
 } from 'firebase/auth';
 import { auth, createMemberAccount } from '@/lib/firebase';
 import {
-  getCollection,
+  getCollectionResult,
   getDocument,
   setDocument,
   updateDocument,
   deleteDocument,
+  subscribeCollection,
 } from '@/lib/firestore';
 
 const MemberAuthContext = createContext(null);
@@ -18,6 +19,20 @@ const MemberAuthContext = createContext(null);
 function stripSensitive(m) {
   const { password, ...safe } = m;
   return safe;
+}
+
+function sortMembersByName(list) {
+  return [...list].sort((a, b) =>
+    String(a.name ?? '').localeCompare(String(b.name ?? ''), 'id', { sensitivity: 'base' })
+  );
+}
+
+function formatMembersError(err) {
+  const code = err?.code || '';
+  if (code === 'permission-denied') {
+    return 'Akses daftar anggota ditolak oleh Firestore Security Rules. Pastikan role superadmin, ketua_umum, dan sekretaris memiliki izin read pada koleksi "members", lalu logout dan login ulang.';
+  }
+  return err?.message || 'Gagal memuat daftar anggota.';
 }
 
 export function MemberAuthProvider({ children }) {
@@ -214,9 +229,76 @@ export function MemberAuthProvider({ children }) {
     return deleteDocument('members', uid);
   }, []);
 
+  const getMembersResult = useCallback(async () => {
+    let res = await getCollectionResult('members');
+    // Jika permission-denied, coba refresh token sekali (mis. custom claim baru diupdate)
+    if (!res.success && res.code === 'permission-denied' && auth.currentUser) {
+      try {
+        await auth.currentUser.getIdToken(true);
+        res = await getCollectionResult('members');
+      } catch {
+        // Biarkan error asli ditampilkan
+      }
+    }
+    if (!res.success) {
+      return {
+        success: false,
+        code: res.code,
+        message: formatMembersError(res),
+        data: [],
+      };
+    }
+    return {
+      success: true,
+      data: sortMembersByName(res.data.map(stripSensitive)),
+    };
+  }, []);
+
   const getMembers = useCallback(async () => {
-    const list = await getCollection('members', 'name');
-    return list.map(stripSensitive);
+    const res = await getMembersResult();
+    return res.data;
+  }, [getMembersResult]);
+
+  const subscribeMembers = useCallback((onData, onError) => {
+    let active  = true;
+    let unsub   = null;
+    let retried = false;
+
+    const start = () => {
+      if (!active) return;
+      unsub = subscribeCollection(
+        'members',
+        (list) => {
+          if (!active) return;
+          onData(sortMembersByName(list.map(stripSensitive)));
+        },
+        null,
+        async (err) => {
+          if (!active) return;
+          if (!retried && err?.code === 'permission-denied' && auth.currentUser) {
+            retried = true;
+            try {
+              await auth.currentUser.getIdToken(true);
+              if (active) {
+                unsub?.();
+                start();
+              }
+              return;
+            } catch {
+              // Teruskan ke handler error
+            }
+          }
+          if (onError) onError(formatMembersError(err), err);
+        }
+      );
+    };
+
+    start();
+
+    return () => {
+      active = false;
+      unsub?.();
+    };
   }, []);
 
   return (
@@ -230,6 +312,8 @@ export function MemberAuthProvider({ children }) {
       updateMemberByAdmin,
       removeMemberByAdmin,
       getMembers,
+      getMembersResult,
+      subscribeMembers,
     }}>
       {children}
     </MemberAuthContext.Provider>

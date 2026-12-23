@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Shield, Eye, EyeOff, RefreshCw, Info, Loader2 } from 'lucide-react';
+import { Plus, Shield, Eye, EyeOff, RefreshCw, Info, Loader2, AlertCircle } from 'lucide-react';
 import { AdminModal } from '../components/AdminModal';
 import { AdminTable } from '../components/AdminTable';
 import { FormField, inputCls, selectCls } from '../components/FormField';
@@ -56,6 +56,7 @@ export function UsersPanel({ users }) {
   const removeMemberByAdmin = users?.remove ?? (() => ({ success: false }));
   const dbMembers      = users?.items   ?? [];
   const loadingMembers = users?.loading ?? false;
+  const membersError   = users?.error   ?? '';
 
   const fetchMembers = useCallback(async () => {
     await users?.refresh?.();
@@ -65,6 +66,7 @@ export function UsersPanel({ users }) {
   const [form,          setForm]          = useState(EMPTY_FORM);
   const [editMemberId,  setEditMemberId]  = useState(null);
   const [deleteTarget,  setDeleteTarget]  = useState(null);
+  const [deleteError,   setDeleteError]   = useState('');
   const [formError,     setFormError]     = useState('');
   const [saving,        setSaving]        = useState(false);
   const [deleting,      setDeleting]      = useState(false);
@@ -81,8 +83,8 @@ export function UsersPanel({ users }) {
     : allUsers;
 
   const filtered = tabFiltered.filter((u) =>
-    u.name.toLowerCase().includes(search.toLowerCase()) ||
-    u.email.toLowerCase().includes(search.toLowerCase())
+    String(u.name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+    String(u.email ?? '').toLowerCase().includes(search.toLowerCase())
   );
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -124,8 +126,7 @@ export function UsersPanel({ users }) {
       if (!r?.success) { setFormError(r?.message ?? 'Gagal menyimpan.'); setSaving(false); return; }
     }
 
-    await fetchMembers();
-    await users?.refresh?.();
+    // Daftar anggota diperbarui otomatis via realtime listener di useAdminStore
     setSaving(false);
     closeModal();
   };
@@ -133,9 +134,13 @@ export function UsersPanel({ users }) {
   const confirmDelete = async () => {
     if (!deleteTarget || deleteTarget._type !== 'member') return;
     setDeleting(true);
-    await removeMemberByAdmin(deleteTarget.id);
-    // store auto-refresh via users.remove wrapper
+    setDeleteError('');
+    const r = await removeMemberByAdmin(deleteTarget.id);
     setDeleting(false);
+    if (!r?.success) {
+      setDeleteError(r?.message ?? 'Gagal menghapus anggota.');
+      return;
+    }
     setDeleteTarget(null);
   };
 
@@ -143,11 +148,11 @@ export function UsersPanel({ users }) {
     { key: 'name', label: 'Pengguna', render: (v, row) => (
       <div className="flex items-center gap-2.5">
         <div className="w-7 h-7 rounded-full bg-neutral-700 flex items-center justify-center text-xs font-semibold text-neutral-300 flex-shrink-0">
-          {v.charAt(0).toUpperCase()}
+          {String(v || '?').charAt(0).toUpperCase()}
         </div>
         <div>
-          <p className="text-neutral-200 text-xs font-medium">{v}</p>
-          <p className="text-neutral-500 text-xs">{row.email}</p>
+          <p className="text-neutral-200 text-xs font-medium">{v || '—'}</p>
+          <p className="text-neutral-500 text-xs">{row.email || '—'}</p>
         </div>
       </div>
     )},
@@ -211,6 +216,13 @@ export function UsersPanel({ users }) {
       <input className={inputCls} placeholder="Cari nama atau email..."
         value={search} onChange={(e) => setSearch(e.target.value)} />
 
+      {membersError && (
+        <div className="flex items-start gap-2.5 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-xs text-red-400">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>{membersError}</span>
+        </div>
+      )}
+
       {loadingMembers ? (
         <div className="flex items-center justify-center py-12 text-neutral-500 gap-2">
           <Loader2 className="w-5 h-5 animate-spin" />
@@ -219,7 +231,7 @@ export function UsersPanel({ users }) {
       ) : (
         <AdminTable columns={columns} rows={filtered}
           onEdit={openEdit}
-          onDelete={(row) => (row._type !== 'member') ? null : setDeleteTarget(row)}
+          onDelete={(row) => (row._type !== 'member') ? null : (setDeleteError(''), setDeleteTarget(row))}
           emptyMessage="Tidak ada pengguna yang cocok." />
       )}
 
@@ -303,11 +315,16 @@ export function UsersPanel({ users }) {
       </AdminModal>
 
       {/* Delete confirm */}
-      <AdminModal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Hapus Anggota?" size="sm">
+      <AdminModal open={!!deleteTarget} onClose={() => { setDeleteTarget(null); setDeleteError(''); }} title="Hapus Anggota?" size="sm">
+        {deleteError && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 mb-4 text-red-400 text-xs">
+            {deleteError}
+          </div>
+        )}
         <p className="text-sm text-neutral-300 mb-2">Anggota <strong className="text-white">{deleteTarget?.name}</strong> akan dihapus dari database.</p>
         <p className="text-xs text-neutral-500 mb-6">Mereka tidak akan bisa login setelah dihapus.</p>
         <div className="flex justify-end gap-3">
-          <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm text-neutral-400 hover:text-white transition">Batal</button>
+          <button onClick={() => { setDeleteTarget(null); setDeleteError(''); }} className="px-4 py-2 rounded-lg text-sm text-neutral-400 hover:text-white transition">Batal</button>
           <button
             onClick={confirmDelete}
             disabled={deleting}

@@ -13,40 +13,61 @@ import { useMemberAuth }  from '@/contexts/MemberAuthContext';
  */
 export function useAdminStore() {
   const content = useSiteContent();
-  const { getMembers, addMemberByAdmin, updateMemberByAdmin, removeMemberByAdmin } = useMemberAuth();
+  const {
+    getMembersResult,
+    subscribeMembers,
+    addMemberByAdmin,
+    updateMemberByAdmin,
+    removeMemberByAdmin,
+  } = useMemberAuth();
 
   const [memberUsers,  setMemberUsers]  = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
+  const [usersError,   setUsersError]   = useState('');
+
+  // Realtime sync koleksi members — otomatis terupdate saat dokumen ditambah/diubah/dihapus di Firestore
+  useEffect(() => {
+    setLoadingUsers(true);
+    const unsub = subscribeMembers(
+      (list) => {
+        setMemberUsers(list);
+        setUsersError('');
+        setLoadingUsers(false);
+      },
+      (message) => {
+        setMemberUsers([]);
+        setUsersError(message);
+        setLoadingUsers(false);
+      }
+    );
+    return unsub;
+  }, [subscribeMembers]);
 
   const refreshUsers = useCallback(async () => {
     setLoadingUsers(true);
-    const data = await getMembers();
-    setMemberUsers(data);
+    const res = await getMembersResult();
+    if (res.success) {
+      setMemberUsers(res.data);
+      setUsersError('');
+    } else {
+      setMemberUsers([]);
+      setUsersError(res.message);
+    }
     setLoadingUsers(false);
-  }, [getMembers]);
+  }, [getMembersResult]);
 
-  useEffect(() => {
-    refreshUsers();
-  }, [refreshUsers]);
-
-  // Wrapper CRUD yang auto-refresh setelah mutasi
+  // Wrapper CRUD — onSnapshot otomatis memperbarui daftar setelah mutasi Firestore
   const addUser = useCallback(async (data) => {
-    const res = await addMemberByAdmin(data);
-    if (res?.success) await refreshUsers();
-    return res;
-  }, [addMemberByAdmin, refreshUsers]);
+    return addMemberByAdmin(data);
+  }, [addMemberByAdmin]);
 
   const updateUser = useCallback(async (uid, patch) => {
-    const res = await updateMemberByAdmin(uid, patch);
-    if (res?.success) await refreshUsers();
-    return res;
-  }, [updateMemberByAdmin, refreshUsers]);
+    return updateMemberByAdmin(uid, patch);
+  }, [updateMemberByAdmin]);
 
   const removeUser = useCallback(async (uid) => {
-    const res = await removeMemberByAdmin(uid);
-    if (res?.success) await refreshUsers();
-    return res;
-  }, [removeMemberByAdmin, refreshUsers]);
+    return removeMemberByAdmin(uid);
+  }, [removeMemberByAdmin]);
 
   return {
     loading:        content.loading,
@@ -62,6 +83,7 @@ export function useAdminStore() {
     users: {
       items:        memberUsers,
       loading:      loadingUsers,
+      error:        usersError,
       refresh:      refreshUsers,
       add:          addUser,
       update:       updateUser,

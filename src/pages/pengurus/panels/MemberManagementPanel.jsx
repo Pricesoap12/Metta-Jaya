@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Eye, EyeOff, RefreshCw, SendHorizonal, Clock, CheckCircle2, Loader2 } from 'lucide-react';
+import { Plus, Eye, EyeOff, RefreshCw, SendHorizonal, Clock, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { usePengurusAuth } from '@/contexts/PengurusAuthContext';
 import { useMemberAuth }   from '@/contexts/MemberAuthContext';
 import { AdminModal }      from '@/pages/admin/components/AdminModal';
@@ -37,35 +37,64 @@ const EMPTY_FORM = {
 
 export function MemberManagementPanel() {
   const { isKetua, isSekretaris, submitRequest, getRequests } = usePengurusAuth();
-  const { getMembers, addMemberByAdmin, updateMemberByAdmin, removeMemberByAdmin } = useMemberAuth();
+  const { getMembersResult, subscribeMembers, addMemberByAdmin, updateMemberByAdmin, removeMemberByAdmin } = useMemberAuth();
 
-  const [members,  setMembers]  = useState([]);
-  const [requests, setRequests] = useState([]);
-  const [loading,  setLoading]  = useState(true);
-  const [saving,   setSaving]   = useState(false);
-  const [modal,    setModal]    = useState(null);
-  const [form,     setForm]     = useState(EMPTY_FORM);
-  const [editId,   setEditId]   = useState(null);
+  const [members,      setMembers]      = useState([]);
+  const [membersError, setMembersError] = useState('');
+  const [requests,     setRequests]     = useState([]);
+  const [loading,      setLoading]      = useState(true);
+  const [saving,       setSaving]       = useState(false);
+  const [acting,       setActing]       = useState(false);
+  const [actionError,  setActionError]  = useState('');
+  const [modal,        setModal]        = useState(null);
+  const [form,         setForm]         = useState(EMPTY_FORM);
+  const [editId,       setEditId]       = useState(null);
   const [actionTarget, setActionTarget] = useState(null);
   const [formError,    setFormError]    = useState('');
   const [search,       setSearch]       = useState('');
   const [reqForm,      setReqForm]      = useState({ type: 'add', reason: '' });
   const [reqSuccess,   setReqSuccess]   = useState('');
 
-  // ── Fetch member & request data ───────────────────────────────────────────
+  // ── Realtime members subscription ─────────────────────────────────────────
+  useEffect(() => {
+    setLoading(true);
+    const unsub = subscribeMembers(
+      (list) => {
+        setMembers(list);
+        setMembersError('');
+        setLoading(false);
+      },
+      (message) => {
+        setMembers([]);
+        setMembersError(message);
+        setLoading(false);
+      }
+    );
+    return unsub;
+  }, [subscribeMembers]);
+
+  // ── Fetch member & request data (manual refresh / initial requests) ───────
   const fetchAll = useCallback(async () => {
     setLoading(true);
-    const [m, r] = await Promise.all([getMembers(), getRequests()]);
-    setMembers(m);
+    const [mRes, r] = await Promise.all([getMembersResult(), getRequests()]);
+    if (mRes.success) {
+      setMembers(mRes.data);
+      setMembersError('');
+    } else {
+      setMembers([]);
+      setMembersError(mRes.message);
+    }
     setRequests(r);
     setLoading(false);
-  }, [getMembers, getRequests]);
+  }, [getMembersResult, getRequests]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => {
+    getRequests().then(setRequests);
+  }, [getRequests]);
 
   const filtered = members.filter((m) =>
-    m.name.toLowerCase().includes(search.toLowerCase()) ||
-    m.email.toLowerCase().includes(search.toLowerCase())
+    String(m.name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+    String(m.email ?? '').toLowerCase().includes(search.toLowerCase())
   );
   const myRequests = requests.slice(0, 5);
 
@@ -107,8 +136,16 @@ export function MemberManagementPanel() {
   // ── Ketua: confirm deactivate / delete ────────────────────────────────────
   const confirmAction = async () => {
     if (!actionTarget) return;
-    if (actionTarget.action === 'deactivate') await updateMemberByAdmin(actionTarget.id, { status: 'inactive' });
-    if (actionTarget.action === 'delete')     await removeMemberByAdmin(actionTarget.id);
+    setActing(true);
+    setActionError('');
+    let res = { success: true };
+    if (actionTarget.action === 'deactivate') res = await updateMemberByAdmin(actionTarget.id, { status: 'inactive' });
+    if (actionTarget.action === 'delete')     res = await removeMemberByAdmin(actionTarget.id);
+    setActing(false);
+    if (!res?.success) {
+      setActionError(res?.message ?? 'Gagal memproses tindakan anggota.');
+      return;
+    }
     setActionTarget(null);
     await fetchAll();
   };
@@ -166,11 +203,11 @@ export function MemberManagementPanel() {
     { key: 'name', label: 'Anggota PMV', render: (v, row) => (
       <div className="flex items-center gap-2.5">
         <div className="w-7 h-7 rounded-full bg-neutral-700 flex items-center justify-center text-xs font-semibold text-neutral-300 flex-shrink-0">
-          {v.charAt(0).toUpperCase()}
+          {String(v || '?').charAt(0).toUpperCase()}
         </div>
         <div>
-          <p className="text-neutral-200 text-xs font-medium">{v}</p>
-          <p className="text-neutral-500 text-xs">{row.email}</p>
+          <p className="text-neutral-200 text-xs font-medium">{v || '—'}</p>
+          <p className="text-neutral-500 text-xs">{row.email || '—'}</p>
         </div>
       </div>
     )},
@@ -200,7 +237,7 @@ export function MemberManagementPanel() {
             </button>
           )}
           {isSekretaris && (
-            <button onClick={() => { setReqForm({ type: 'add', reason: '' }); setForm(EMPTY_FORM); setModal('req-add'); }}
+            <button onClick={() => { setReqForm({ type: 'add', reason: '' }); setForm(EMPTY_FORM); setFormError(''); setModal('req-add'); }}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600/80 hover:bg-emerald-600 text-white font-semibold text-sm transition">
               <SendHorizonal className="w-4 h-4" /> Ajukan Tambah
             </button>
@@ -222,6 +259,13 @@ export function MemberManagementPanel() {
       <input className={inputCls} placeholder="Cari nama atau email..."
         value={search} onChange={(e) => setSearch(e.target.value)} />
 
+      {membersError && (
+        <div className="flex items-start gap-2.5 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-red-400 text-xs">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>{membersError}</span>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center py-12 text-neutral-500 gap-2">
           <Loader2 className="w-5 h-5 animate-spin" />
@@ -231,10 +275,10 @@ export function MemberManagementPanel() {
         <AdminTable columns={columns} rows={filtered}
           onEdit={isKetua ? openEdit : null}
           onDelete={isKetua
-            ? (row) => setActionTarget({ ...row, action: 'delete' })
-            : (row) => { setActionTarget({ ...row, action: 'delete' }); setReqForm({ type: 'delete', reason: '' }); setModal('req-action'); }
+            ? (row) => { setActionError(''); setActionTarget({ ...row, action: 'delete' }); }
+            : (row) => { setFormError(''); setActionTarget({ ...row, action: 'delete' }); setReqForm({ type: 'delete', reason: '' }); setModal('req-action'); }
           }
-          emptyMessage="Belum ada anggota PMV." />
+          emptyMessage={membersError ? 'Daftar anggota tidak dapat dimuat.' : 'Belum ada anggota PMV.'} />
       )}
 
       {isSekretaris && myRequests.length > 0 && (
@@ -363,8 +407,13 @@ export function MemberManagementPanel() {
       </AdminModal>
 
       {/* Ketua: Confirm action */}
-      <AdminModal open={!!actionTarget && !modal?.startsWith('req')} onClose={() => setActionTarget(null)}
+      <AdminModal open={!!actionTarget && !modal?.startsWith('req')} onClose={() => { setActionTarget(null); setActionError(''); }}
         title={actionTarget?.action === 'delete' ? 'Hapus Anggota?' : 'Nonaktifkan Anggota?'} size="sm">
+        {actionError && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 mb-4 text-red-400 text-xs">
+            {actionError}
+          </div>
+        )}
         <p className="text-sm text-neutral-300 mb-6">
           {actionTarget?.action === 'delete'
             ? <><strong className="text-white">{actionTarget?.name}</strong> akan dihapus dari database.</>
@@ -372,8 +421,12 @@ export function MemberManagementPanel() {
           }
         </p>
         <div className="flex justify-end gap-3">
-          <button onClick={() => setActionTarget(null)} className="px-4 py-2 rounded-lg text-sm text-neutral-400 hover:text-white transition">Batal</button>
-          <button onClick={confirmAction} className="px-5 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white font-semibold text-sm transition">Konfirmasi</button>
+          <button onClick={() => { setActionTarget(null); setActionError(''); }} className="px-4 py-2 rounded-lg text-sm text-neutral-400 hover:text-white transition">Batal</button>
+          <button onClick={confirmAction} disabled={acting}
+            className="px-5 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white font-semibold text-sm transition flex items-center gap-2 disabled:opacity-60">
+            {acting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Konfirmasi
+          </button>
         </div>
       </AdminModal>
     </div>

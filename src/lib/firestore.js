@@ -17,17 +17,31 @@ import { db } from './firebase';
 
 // ── Read ───────────────────────────────────────────────────────────────────
 
+/** Ambil semua dokumen dari sebuah collection beserta status error */
+export async function getCollectionResult(collectionName, orderByField = null) {
+  try {
+    const ref  = collection(db, collectionName);
+    const q    = orderByField ? query(ref, orderBy(orderByField)) : ref;
+    const snap = await getDocs(q);
+    return {
+      success: true,
+      data: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    };
+  } catch (err) {
+    console.error(`getCollectionResult(${collectionName}):`, err);
+    return {
+      success: false,
+      code: err?.code || 'unknown',
+      message: err?.message || 'Gagal mengambil data.',
+      data: [],
+    };
+  }
+}
+
 /** Ambil semua dokumen dari sebuah collection */
 export async function getCollection(collectionName, orderByField = null) {
-  try {
-    const ref = collection(db, collectionName);
-    const q   = orderByField ? query(ref, orderBy(orderByField)) : ref;
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (err) {
-    console.error(`getCollection(${collectionName}):`, err);
-    return [];
-  }
+  const res = await getCollectionResult(collectionName, orderByField);
+  return res.data;
 }
 
 /** Ambil satu dokumen berdasarkan ID */
@@ -104,17 +118,19 @@ export async function deleteDocument(collectionName, docId) {
  * Subscribe ke perubahan collection secara realtime.
  * Mengembalikan fungsi unsubscribe — panggil di cleanup useEffect.
  *
- * @param {string}   collectionName
- * @param {Function} callback - dipanggil dengan array dokumen tiap ada perubahan
- * @param {string|null} orderByField
+ * @param {string}        collectionName
+ * @param {Function}      callback - dipanggil dengan array dokumen tiap ada perubahan
+ * @param {string|null}   orderByField
+ * @param {Function|null} onError - dipanggil jika listener gagal (mis. permission-denied)
  */
-export function subscribeCollection(collectionName, callback, orderByField = null) {
+export function subscribeCollection(collectionName, callback, orderByField = null, onError = null) {
   const ref = collection(db, collectionName);
   const q   = orderByField ? query(ref, orderBy(orderByField)) : ref;
   return onSnapshot(q, (snap) => {
     callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
   }, (err) => {
     console.error(`subscribeCollection(${collectionName}):`, err);
+    if (onError) onError(err);
   });
 }
 
