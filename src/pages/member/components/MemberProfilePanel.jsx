@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   User, Mail, Phone, Cake, Users, Calendar, ShieldCheck,
   Pencil, KeyRound, CheckCircle2, AlertCircle, Loader2,
-  ClipboardCheck, CalendarDays, ArrowRight, Clock, MapPin, Sparkles, X, Save,
+  ClipboardCheck, CalendarDays, ArrowRight, Clock, MapPin,
+  Sparkles, X, Save, Camera,
 } from 'lucide-react';
 import { useMemberAuth } from '@/contexts/MemberAuthContext';
+import { getRoleTheme } from '@/lib/roleTheme';
 
 function formatIdDate(dateStr) {
   if (!dateStr) return '—';
@@ -58,12 +60,12 @@ function getDutyRolesForMember(duty, memberName) {
   return roles;
 }
 
-const fieldInputCls =
-  'w-full bg-neutral-900/70 border border-neutral-600 rounded-xl px-3.5 py-2.5 text-sm text-white ' +
-  'placeholder-neutral-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition';
-
 export function MemberProfilePanel({
   member,
+  photoURL = '',
+  uploadingPhoto = false,
+  onUploadPhoto,
+  onRemovePhoto,
   schedules = [],
   duties = [],
   activities = [],
@@ -71,6 +73,8 @@ export function MemberProfilePanel({
   onNavigateTab,
 }) {
   const { updateOwnProfile } = useMemberAuth();
+  const theme = getRoleTheme(member?.role);
+  const fileRef = useRef(null);
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving]   = useState(false);
@@ -81,6 +85,10 @@ export function MemberProfilePanel({
     birthDate: member?.birthDate ?? '',
     gender:    member?.gender    ?? '',
   });
+
+  const fieldInputCls =
+    `w-full bg-neutral-900/70 border border-neutral-600 rounded-xl px-3.5 py-2.5 text-sm text-white ` +
+    `placeholder-neutral-500 focus:outline-none ${theme.inputFocus} focus:ring-1 transition`;
 
   const todayKey    = new Date().toISOString().slice(0, 10);
   const monthPrefix = todayKey.slice(0, 7);
@@ -108,9 +116,34 @@ export function MemberProfilePanel({
     [myAttendance]
   );
 
-  const age    = calcAge(member?.birthDate);
-  const tenure = calcTenure(member?.joinedAt);
+  const age     = calcAge(member?.birthDate);
+  const tenure  = calcTenure(member?.joinedAt);
   const shortId = member?.uid ? member.uid.slice(0, 8).toUpperCase() : '—';
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFeedback({ type: '', text: '' });
+    const res = await onUploadPhoto?.(file);
+    if (fileRef.current) fileRef.current.value = '';
+    if (res?.success) {
+      setFeedback({ type: 'success', text: 'Foto profil berhasil diperbarui.' });
+      setTimeout(() => setFeedback({ type: '', text: '' }), 4000);
+    } else if (res?.message) {
+      setFeedback({ type: 'error', text: res.message });
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setFeedback({ type: '', text: '' });
+    const res = await onRemovePhoto?.();
+    if (res?.success) {
+      setFeedback({ type: 'success', text: 'Foto profil dihapus.' });
+      setTimeout(() => setFeedback({ type: '', text: '' }), 4000);
+    } else if (res?.message) {
+      setFeedback({ type: 'error', text: res.message });
+    }
+  };
 
   const startEdit = () => {
     setForm({
@@ -148,9 +181,9 @@ export function MemberProfilePanel({
   };
 
   const infoItems = [
-    { icon: User,        label: 'Nama Lengkap',   value: member?.name || '—' },
-    { icon: Mail,        label: 'Email',          value: member?.email || '—' },
-    { icon: Phone,       label: 'No. Telepon',    value: member?.phone || 'Belum diisi' },
+    { icon: User,        label: 'Nama Lengkap',    value: member?.name || '—' },
+    { icon: Mail,        label: 'Email',           value: member?.email || '—' },
+    { icon: Phone,       label: 'No. Telepon',     value: member?.phone || 'Belum diisi' },
     {
       icon: Cake,
       label: 'Tanggal Lahir',
@@ -158,10 +191,10 @@ export function MemberProfilePanel({
         ? `${formatIdDate(member.birthDate)}${age !== null ? ` (${age} tahun)` : ''}`
         : 'Belum diisi',
     },
-    { icon: Users,       label: 'Jenis Kelamin',  value: member?.gender || 'Belum diisi' },
+    { icon: Users,       label: 'Jenis Kelamin',   value: member?.gender || 'Belum diisi' },
     { icon: Calendar,    label: 'Bergabung Sejak', value: formatIdDate(member?.joinedAt) },
-    { icon: ShieldCheck, label: 'Role',           value: member?.role?.replace(/_/g, ' ') || 'anggota pmv', capitalize: true },
-    { icon: Sparkles,    label: 'ID Anggota',     value: `PMV-${shortId}` },
+    { icon: ShieldCheck, label: 'Role',            value: member?.role?.replace(/_/g, ' ') || 'anggota pmv', capitalize: true },
+    { icon: Sparkles,    label: 'ID Anggota',      value: `PMV-${shortId}` },
   ];
 
   const stats = [
@@ -178,7 +211,7 @@ export function MemberProfilePanel({
       value: monthScheduleCount,
       sub: 'jadwal terjadwal',
       icon: CalendarDays,
-      color: 'bg-amber-500/15 text-amber-400',
+      color: `${theme.accentBgSoft} ${theme.accentText}`,
       onClick: () => onNavigateTab?.('jadwal'),
     },
     {
@@ -217,39 +250,59 @@ export function MemberProfilePanel({
 
       {/* Hero Profile Banner */}
       <div className="bg-neutral-800 border border-neutral-700 rounded-3xl overflow-hidden shadow-xl">
-        {/* Top cover banner */}
-        <div className="h-28 sm:h-36 bg-gradient-to-r from-amber-600/40 via-yellow-500/25 to-stone-900 relative overflow-hidden">
+        {/* Top cover banner — teks diposisikan rapi di pojok kanan atas agar tidak tertabrak avatar/nama */}
+        <div className={`h-28 sm:h-32 bg-gradient-to-r ${theme.coverGradient} relative overflow-hidden`}>
           <div
             className="absolute inset-0 opacity-20"
-            style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #fbbf24 1px, transparent 0)', backgroundSize: '24px 24px' }}
+            style={{ backgroundImage: `radial-gradient(circle at 1px 1px, ${theme.coverDotColor} 1px, transparent 0)`, backgroundSize: '24px 24px' }}
             aria-hidden="true"
           />
-          <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-amber-400/20 blur-3xl pointer-events-none" />
-          <div className="absolute left-6 bottom-4 hidden sm:flex items-center gap-2 text-xs text-amber-200/80 font-medium">
-            <Sparkles className="w-3.5 h-3.5" />
-            Persaudaraan Muda Mudi Vihara Metta Jaya
+          <div className={`absolute -right-12 -top-12 w-48 h-48 rounded-full ${theme.coverGlow} blur-3xl pointer-events-none`} />
+          <div className={`absolute right-6 top-4 flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-wide ${theme.coverText}`}>
+            <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
+            <span>Persaudaraan Muda Mudi Vihara Metta Jaya</span>
           </div>
         </div>
 
-        {/* Identity bar */}
-        <div className="px-6 sm:px-8 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 sm:-mt-14 mb-2">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-              <div className="relative flex-shrink-0">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-400 flex items-center justify-center ring-4 ring-neutral-800 shadow-xl">
-                  <span className="text-neutral-900 font-black text-4xl">
-                    {String(member?.name || 'A').charAt(0).toUpperCase()}
-                  </span>
+        {/* Identity bar — seluruh teks nama & status berada di area gelap solid di bawah garis cover */}
+        <div className="px-6 sm:px-8 pb-6 pt-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
+              {/* Avatar with upload button */}
+              <div className="relative flex-shrink-0 -mt-14 sm:-mt-16 w-fit">
+                <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-gradient-to-br ${theme.avatarGradient} flex items-center justify-center ring-4 ring-neutral-800 shadow-xl`}>
+                  {photoURL ? (
+                    <img src={photoURL} alt={member?.name || 'Foto Profil'} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className={`${theme.avatarText} font-black text-4xl`}>
+                      {String(member?.name || 'A').charAt(0).toUpperCase()}
+                    </span>
+                  )}
                 </div>
-                <span
-                  className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full ring-4 ring-neutral-800 ${
-                    member?.status === 'inactive' ? 'bg-red-500' : 'bg-emerald-500'
-                  }`}
-                  title={member?.status === 'inactive' ? 'Tidak aktif' : 'Aktif'}
+
+                {/* Camera upload trigger */}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="hidden"
                 />
+                <button
+                  type="button"
+                  disabled={uploadingPhoto}
+                  onClick={() => fileRef.current?.click()}
+                  title="Ganti foto profil"
+                  aria-label="Ganti foto profil"
+                  className={`absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-neutral-900 hover:bg-neutral-700 border-2 border-neutral-800 flex items-center justify-center ${theme.accentText} shadow-md transition disabled:opacity-60`}
+                >
+                  {uploadingPhoto
+                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    : <Camera className="w-3.5 h-3.5" />}
+                </button>
               </div>
 
-              <div className="pt-1 sm:pb-1 min-w-0">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-2xl font-bold text-white truncate">{member?.name || 'Anggota PMV'}</h2>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
@@ -258,25 +311,38 @@ export function MemberProfilePanel({
                   </span>
                 </div>
                 <p className="text-sm text-neutral-400 mt-0.5 truncate">{member?.email}</p>
-                <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-neutral-500">
-                  <span className="capitalize font-medium text-amber-400/90">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs text-neutral-500">
+                  <span className={`capitalize font-semibold ${theme.accentText}`}>
                     {member?.role?.replace(/_/g, ' ') || 'anggota pmv'}
                   </span>
                   <span>•</span>
                   <span>ID: <span className="text-neutral-300 font-mono">PMV-{shortId}</span></span>
                   <span>•</span>
                   <span>Bergabung {formatIdDate(member?.joinedAt)}</span>
+                  {photoURL && (
+                    <>
+                      <span>•</span>
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        disabled={uploadingPhoto}
+                        className="text-red-400 hover:text-red-300 transition underline underline-offset-2"
+                      >
+                        Hapus foto
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-2 flex-shrink-0 sm:pb-1">
+            <div className="flex items-center gap-2 flex-shrink-0">
               {!editing && (
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-900 font-semibold text-xs sm:text-sm transition"
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl ${theme.primaryBtn} font-semibold text-xs sm:text-sm transition`}
                 >
                   <Pencil className="w-3.5 h-3.5" /> Edit Profil
                 </button>
@@ -304,7 +370,7 @@ export function MemberProfilePanel({
               type={s.onClick ? 'button' : undefined}
               onClick={s.onClick || undefined}
               className={`bg-neutral-800 border border-neutral-700 rounded-2xl p-5 text-left transition ${
-                s.onClick ? 'hover:border-amber-500/40 hover:bg-neutral-800/80 cursor-pointer' : ''
+                s.onClick ? `${theme.accentHoverBorder} hover:bg-neutral-800/80 cursor-pointer` : ''
               }`}
             >
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${s.color}`}>
@@ -337,7 +403,7 @@ export function MemberProfilePanel({
               <button
                 type="button"
                 onClick={startEdit}
-                className="text-xs font-semibold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 transition"
+                className={`text-xs font-semibold ${theme.accentText} ${theme.accentHover} inline-flex items-center gap-1 transition`}
               >
                 <Pencil className="w-3.5 h-3.5" /> Ubah
               </button>
@@ -399,7 +465,7 @@ export function MemberProfilePanel({
                         key={g}
                         className={`flex items-center justify-center py-2.5 rounded-xl border cursor-pointer text-xs font-semibold transition ${
                           form.gender === g
-                            ? 'border-amber-500/60 bg-amber-500/15 text-amber-300'
+                            ? theme.radioActive
                             : 'border-neutral-600 bg-neutral-900/50 text-neutral-400 hover:border-neutral-500'
                         }`}
                       >
@@ -429,7 +495,7 @@ export function MemberProfilePanel({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-900 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-2 disabled:opacity-60"
+                  className={`px-5 py-2 rounded-xl ${theme.primaryBtn} font-semibold text-xs sm:text-sm transition inline-flex items-center gap-2 disabled:opacity-60`}
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   Simpan Perubahan
@@ -444,7 +510,7 @@ export function MemberProfilePanel({
                   className="bg-neutral-900/45 border border-neutral-700/50 rounded-xl p-4 flex items-start gap-3"
                 >
                   <div className="w-9 h-9 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-4 h-4 text-amber-400" />
+                    <Icon className={`w-4 h-4 ${theme.accentText}`} />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] text-neutral-500 uppercase tracking-wider font-medium">{label}</p>
@@ -464,26 +530,26 @@ export function MemberProfilePanel({
           <div className="bg-neutral-800 border border-neutral-700 rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <CalendarDays className="w-4 h-4 text-amber-400" /> Kebaktian Terdekat
+                <CalendarDays className={`w-4 h-4 ${theme.accentText}`} /> Kebaktian Terdekat
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigateTab?.('jadwal')}
-                className="text-xs text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"
+                className={`text-xs ${theme.accentText} ${theme.accentHover} inline-flex items-center gap-1`}
               >
                 Kalender <ArrowRight className="w-3 h-3" />
               </button>
             </div>
             {nextSchedule ? (
-              <div className="bg-amber-500/[0.07] border border-amber-500/20 rounded-xl p-4 space-y-1.5">
+              <div className={`border rounded-xl p-4 space-y-1.5 ${theme.highlightCard}`}>
                 <p className="text-sm font-semibold text-white">{nextSchedule.title || 'Kebaktian'}</p>
-                <p className="text-xs text-amber-300 font-medium">{formatIdDate(nextSchedule.date)}</p>
+                <p className={`text-xs font-medium ${theme.accentTextSoft}`}>{formatIdDate(nextSchedule.date)}</p>
                 <div className="flex flex-wrap gap-3 text-xs text-neutral-400 pt-1">
                   {nextSchedule.time && (
-                    <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-amber-400" /> {nextSchedule.time}</span>
+                    <span className="flex items-center gap-1"><Clock className={`w-3 h-3 ${theme.accentText}`} /> {nextSchedule.time}</span>
                   )}
                   {nextSchedule.location && (
-                    <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-amber-400" /> {nextSchedule.location}</span>
+                    <span className="flex items-center gap-1"><MapPin className={`w-3 h-3 ${theme.accentText}`} /> {nextSchedule.location}</span>
                   )}
                 </div>
               </div>
@@ -514,7 +580,7 @@ export function MemberProfilePanel({
               <div className="space-y-2.5">
                 {myUpcomingDuties.map((d) => (
                   <div key={d.id} className="bg-neutral-900/50 border border-neutral-700/60 rounded-xl p-3">
-                    <p className="text-xs font-semibold text-amber-400">{formatIdDate(d.date)}</p>
+                    <p className={`text-xs font-semibold ${theme.accentText}`}>{formatIdDate(d.date)}</p>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {d.myRoles.map((r) => (
                         <span key={r} className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/15 text-sky-300">

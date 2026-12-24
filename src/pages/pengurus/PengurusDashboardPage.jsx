@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 import { usePengurusAuth }    from '@/contexts/PengurusAuthContext';
 import { useSiteContent }     from '@/contexts/SiteContentContext';
+import { useUserAvatar }      from '@/hooks/useUserAvatar';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
+import { AvatarPhotoModal }   from '@/components/AvatarPhotoModal';
 
 // Panels
 import { NewsPanel }               from '@/pages/admin/panels/NewsPanel';
@@ -81,8 +83,8 @@ function OverviewPengurus({ store, isKetua, pendingCount }) {
 }
 
 function SidebarContent({
-  nav, activePanel, pendingCount, pengurus, role,
-  accentCls, activeCls, onNav, onLogout,
+  nav, activePanel, pendingCount, pengurus, role, photoURL,
+  accentCls, activeCls, onNav, onLogout, onOpenAvatar,
 }) {
   return (
     <div className="flex flex-col h-full">
@@ -124,12 +126,21 @@ function SidebarContent({
           <ExternalLink className="w-4 h-4 flex-shrink-0" /> Lihat Website
         </Link>
         <div className="flex items-center gap-3 px-3 py-2.5">
-          <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${accentCls} flex items-center justify-center flex-shrink-0`}>
-            <span className="text-white font-bold text-xs">{pengurus?.avatar ?? 'P'}</span>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenAvatar}
+            title="Ganti foto profil"
+            className={`w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br ${accentCls} flex items-center justify-center flex-shrink-0 hover:ring-2 hover:ring-blue-400 transition`}
+          >
+            {photoURL ? (
+              <img src={photoURL} alt={pengurus?.name} className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-white font-bold text-xs">{pengurus?.avatar ?? 'P'}</span>
+            )}
+          </button>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-neutral-200 truncate">{pengurus?.name}</p>
-            <p className="text-xs text-neutral-500 capitalize">{role?.replace('_', ' ')}</p>
+            <p className="text-xs text-sky-400 capitalize">{role?.replace('_', ' ')}</p>
           </div>
           <button onClick={onLogout}
             className="p-1.5 rounded-lg text-neutral-500 hover:text-red-400 hover:bg-red-500/10 transition"
@@ -147,10 +158,15 @@ export default function PengurusDashboardPage() {
   const { pengurus, isKetua, logout, getRequests } = usePengurusAuth();
   const navigate = useNavigate();
   const store    = useSiteContent();
+  const {
+    photoURL, uploading: uploadingPhoto, error: avatarError,
+    setError: setAvatarError, uploadAvatar, removeAvatar,
+  } = useUserAvatar(pengurus?.uid);
 
-  const [activePanel, setActivePanel] = useState('overview');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activePanel, setActivePanel]   = useState('overview');
+  const [sidebarOpen, setSidebarOpen]   = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [avatarOpen, setAvatarOpen]     = useState(false);
 
   // Fetch pending request count
   useEffect(() => {
@@ -197,13 +213,14 @@ export default function PengurusDashboardPage() {
 
   const currentNav = nav.find((n) => n.id === activePanel);
 
-  // Accent color per role
-  const accentCls = isKetua ? 'from-emerald-500 to-teal-400' : 'from-sky-500 to-cyan-400';
-  const activeCls = isKetua ? 'bg-emerald-500/15 text-emerald-400' : 'bg-sky-500/15 text-sky-400';
+  // Warna biru dinamis untuk role ketua_umum & sekretaris
+  const accentCls = 'from-blue-500 to-sky-400';
+  const activeCls = 'bg-blue-500/15 text-sky-400';
 
   const sidebarProps = {
-    nav, activePanel, pendingCount, pengurus, role,
+    nav, activePanel, pendingCount, pengurus, role, photoURL,
     accentCls, activeCls, onNav: handleNav, onLogout: handleLogout,
+    onOpenAvatar: () => { setAvatarError(''); setAvatarOpen(true); },
   };
 
   return (
@@ -249,6 +266,18 @@ export default function PengurusDashboardPage() {
           {renderPanel()}
         </main>
       </div>
+
+      <AvatarPhotoModal
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        name={pengurus?.name}
+        photoURL={photoURL}
+        uploading={uploadingPhoto}
+        error={avatarError}
+        onUpload={uploadAvatar}
+        onRemove={removeAvatar}
+        accentClass="from-blue-500 to-sky-400 text-white"
+      />
     </div>
   );
 }

@@ -82,6 +82,7 @@ export function MemberAuthProvider({ children }) {
           phone:     profile.phone     ?? '',
           birthDate: profile.birthDate ?? '',
           gender:    profile.gender    ?? '',
+          photoURL:  profile.photoURL  ?? '',
           role:      profile.role      ?? role,
           status:    profile.status    ?? 'active',
           joinedAt:  profile.joinedAt  ?? '',
@@ -225,7 +226,7 @@ export function MemberAuthProvider({ children }) {
     return res;
   }, []);
 
-  const updateOwnProfile = useCallback(async ({ name, phone, birthDate, gender }) => {
+  const updateOwnProfile = useCallback(async ({ name, phone, birthDate, gender, photoURL }) => {
     const uid = auth.currentUser?.uid;
     if (!uid) {
       return { success: false, message: 'Sesi login tidak valid. Silakan login ulang.' };
@@ -236,6 +237,9 @@ export function MemberAuthProvider({ children }) {
       birthDate: String(birthDate ?? '').trim(),
       gender:    String(gender ?? '').trim(),
     };
+    if (photoURL !== undefined) {
+      cleanPatch.photoURL = String(photoURL ?? '');
+    }
     if (!cleanPatch.name) {
       return { success: false, message: 'Nama lengkap wajib diisi.' };
     }

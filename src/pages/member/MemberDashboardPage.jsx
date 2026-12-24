@@ -7,6 +7,8 @@ import {
 import { useMemberAuth }              from '@/contexts/MemberAuthContext';
 import { useKebaktianStore }          from '@/hooks/useKebaktianStore';
 import { useInternalActivitiesStore } from '@/hooks/useInternalActivitiesStore';
+import { useUserAvatar }              from '@/hooks/useUserAvatar';
+import { getRoleTheme }               from '@/lib/roleTheme';
 import { ChangePasswordForm }         from '@/components/ChangePasswordForm';
 import { MemberProfilePanel }         from './components/MemberProfilePanel';
 import { KebaktianScheduleView }      from './components/KebaktianScheduleView';
@@ -166,7 +168,7 @@ function AktivitasPanel({ member }) {
   );
 }
 
-function SidebarContent({ activePanel, member, onNav, onLogout }) {
+function SidebarContent({ activePanel, member, photoURL, theme, onNav, onLogout }) {
   return (
     <div className="flex flex-col h-full">
       <div className="px-5 py-5 border-b border-neutral-700/60">
@@ -186,7 +188,7 @@ function SidebarContent({ activePanel, member, onNav, onLogout }) {
             onClick={() => onNav(id)}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
               activePanel === id
-                ? 'bg-amber-500/15 text-amber-400'
+                ? theme.navActive
                 : 'text-neutral-400 hover:text-white hover:bg-neutral-700/50'
             }`}
           >
@@ -205,14 +207,18 @@ function SidebarContent({ activePanel, member, onNav, onLogout }) {
           <ExternalLink className="w-4 h-4 flex-shrink-0" /> Lihat Website
         </Link>
         <div className="flex items-center gap-3 px-3 py-2.5">
-          <div className="w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-            <span className="text-amber-400 font-bold text-xs">
-              {String(member?.name || 'A').charAt(0).toUpperCase()}
-            </span>
+          <div className={`w-7 h-7 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 ${theme.sidebarAvatarBg}`}>
+            {photoURL ? (
+              <img src={photoURL} alt={member?.name} className="w-full h-full object-cover" />
+            ) : (
+              <span className="font-bold text-xs">
+                {String(member?.name || 'A').charAt(0).toUpperCase()}
+              </span>
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-neutral-200 truncate">{member?.name}</p>
-            <p className="text-xs text-neutral-500 capitalize">{member?.role?.replace('_', ' ') ?? 'anggota'}</p>
+            <p className={`text-xs capitalize ${theme.accentText}`}>{member?.role?.replace('_', ' ') ?? 'anggota'}</p>
           </div>
           <button
             onClick={onLogout}
@@ -232,6 +238,10 @@ export default function MemberDashboardPage() {
   const { member, logout } = useMemberAuth();
   const { schedules, duties, loading: kebaktianLoading } = useKebaktianStore();
   const { activities, getAttendanceForMember } = useInternalActivitiesStore();
+  const {
+    photoURL, uploading: uploadingPhoto, uploadAvatar, removeAvatar,
+  } = useUserAvatar(member?.uid, member?.photoURL, { syncMembers: true });
+  const theme = getRoleTheme(member?.role);
   const navigate = useNavigate();
 
   const [activePanel, setActivePanel] = useState('profil');
@@ -270,6 +280,10 @@ export default function MemberDashboardPage() {
       default:          return (
         <MemberProfilePanel
           member={member}
+          photoURL={photoURL}
+          uploadingPhoto={uploadingPhoto}
+          onUploadPhoto={uploadAvatar}
+          onRemovePhoto={removeAvatar}
           schedules={schedules}
           duties={duties}
           activities={activities}
@@ -286,7 +300,7 @@ export default function MemberDashboardPage() {
     <div className="min-h-screen bg-neutral-900 flex">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-60 flex-shrink-0 bg-neutral-800/80 border-r border-neutral-700/60 fixed inset-y-0 left-0 z-30">
-        <SidebarContent activePanel={activePanel} member={member} onNav={handleNav} onLogout={handleLogout} />
+        <SidebarContent activePanel={activePanel} member={member} photoURL={photoURL} theme={theme} onNav={handleNav} onLogout={handleLogout} />
       </aside>
 
       {/* Mobile backdrop */}
@@ -303,7 +317,7 @@ export default function MemberDashboardPage() {
           </button>
         </div>
         <div className="flex-1 overflow-hidden">
-          <SidebarContent activePanel={activePanel} member={member} onNav={handleNav} onLogout={handleLogout} />
+          <SidebarContent activePanel={activePanel} member={member} photoURL={photoURL} theme={theme} onNav={handleNav} onLogout={handleLogout} />
         </div>
       </aside>
 

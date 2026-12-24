@@ -41,8 +41,14 @@ service cloud.firestore {
       allow update: if isSuperAdmin() || isKetua() || (
         isSignedIn() &&
         request.auth.uid == memberId &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'birthDate', 'gender', 'updatedAt'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'birthDate', 'gender', 'photoURL', 'updatedAt'])
       );
+    }
+
+    // ── Foto profil semua akun (superadmin, ketua, sekretaris, anggota) ──────
+    match /user_profiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
     // ── Permohonan anggota (Sekretaris -> Ketua Umum) ────────────────────────

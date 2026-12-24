@@ -7,6 +7,8 @@ import {
 
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import { useAdminStore } from '@/hooks/useAdminStore';
+import { useUserAvatar } from '@/hooks/useUserAvatar';
+import { AvatarPhotoModal } from '@/components/AvatarPhotoModal';
 
 import { OverviewPanel }    from './panels/OverviewPanel';
 import { HeroPanel }        from './panels/HeroPanel';
@@ -33,7 +35,7 @@ const NAV = [
   { id: 'messages',    label: 'Pesan Masuk', icon: Mail            },
 ];
 
-function SidebarContent({ activePanel, admin, onNav, onLogout }) {
+function SidebarContent({ activePanel, admin, photoURL, onNav, onLogout, onOpenAvatar }) {
   return (
     <div className="flex flex-col h-full">
       {/* Brand */}
@@ -81,11 +83,20 @@ function SidebarContent({ activePanel, admin, onNav, onLogout }) {
 
         {/* Admin info + logout */}
         <div className="flex items-center gap-3 px-3 py-2.5">
-          <div className="w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-            <span className="text-amber-400 font-bold text-xs">
-              {admin?.name?.charAt(0) ?? 'A'}
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenAvatar}
+            title="Ganti foto profil"
+            className="w-7 h-7 rounded-full overflow-hidden bg-amber-500/20 flex items-center justify-center flex-shrink-0 hover:ring-2 hover:ring-amber-400 transition"
+          >
+            {photoURL ? (
+              <img src={photoURL} alt={admin?.name} className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-amber-400 font-bold text-xs">
+                {admin?.name?.charAt(0) ?? 'A'}
+              </span>
+            )}
+          </button>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-neutral-200 truncate">{admin?.name}</p>
             <p className="text-xs text-neutral-500 capitalize">{admin?.role}</p>
@@ -108,9 +119,14 @@ export default function AdminDashboardPage() {
   const { admin, logout } = useAdminAuth();
   const navigate = useNavigate();
   const store = useAdminStore();
+  const {
+    photoURL, uploading: uploadingPhoto, error: avatarError,
+    setError: setAvatarError, uploadAvatar, removeAvatar,
+  } = useUserAvatar(admin?.uid);
 
   const [activePanel, setActivePanel] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen]   = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -146,7 +162,7 @@ export default function AdminDashboardPage() {
 
       {/* ── Desktop sidebar ── */}
       <aside className="hidden lg:flex lg:flex-col w-60 flex-shrink-0 bg-neutral-800/80 border-r border-neutral-700/60 fixed inset-y-0 left-0 z-30">
-        <SidebarContent activePanel={activePanel} admin={admin} onNav={handleNav} onLogout={handleLogout} />
+        <SidebarContent activePanel={activePanel} admin={admin} photoURL={photoURL} onNav={handleNav} onLogout={handleLogout} onOpenAvatar={() => { setAvatarError(''); setAvatarOpen(true); }} />
       </aside>
 
       {/* ── Mobile sidebar backdrop ── */}
@@ -173,7 +189,7 @@ export default function AdminDashboardPage() {
           </button>
         </div>
         <div className="flex-1 overflow-hidden">
-          <SidebarContent activePanel={activePanel} admin={admin} onNav={handleNav} onLogout={handleLogout} />
+          <SidebarContent activePanel={activePanel} admin={admin} photoURL={photoURL} onNav={handleNav} onLogout={handleLogout} onOpenAvatar={() => { setAvatarError(''); setAvatarOpen(true); }} />
         </div>
       </aside>
 
@@ -208,6 +224,18 @@ export default function AdminDashboardPage() {
           {renderPanel()}
         </main>
       </div>
+
+      <AvatarPhotoModal
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        name={admin?.name}
+        photoURL={photoURL}
+        uploading={uploadingPhoto}
+        error={avatarError}
+        onUpload={uploadAvatar}
+        onRemove={removeAvatar}
+        accentClass="from-amber-500 to-yellow-400 text-neutral-900"
+      />
     </div>
   );
 }
