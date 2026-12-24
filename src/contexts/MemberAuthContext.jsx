@@ -225,6 +225,26 @@ export function MemberAuthProvider({ children }) {
     return res;
   }, []);
 
+  const updateOwnProfile = useCallback(async ({ name, phone, birthDate, gender }) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) {
+      return { success: false, message: 'Sesi login tidak valid. Silakan login ulang.' };
+    }
+    const cleanPatch = {
+      name:      String(name ?? '').trim(),
+      phone:     String(phone ?? '').trim(),
+      birthDate: String(birthDate ?? '').trim(),
+      gender:    String(gender ?? '').trim(),
+    };
+    if (!cleanPatch.name) {
+      return { success: false, message: 'Nama lengkap wajib diisi.' };
+    }
+    const res = await updateDocument('members', uid, cleanPatch);
+    if (!res.success) return res;
+    setMember((prev) => (prev ? { ...prev, ...cleanPatch } : prev));
+    return { success: true, message: 'Profil berhasil diperbarui.' };
+  }, []);
+
   const removeMemberByAdmin = useCallback(async (uid) => {
     // Bug Fix #6: Hapus Firestore doc — onAuthStateChanged akan logout sesi aktif
     // Auth account tetap ada tapi login akan ditolak karena profil null
@@ -312,6 +332,7 @@ export function MemberAuthProvider({ children }) {
       logout,
       addMemberByAdmin,
       updateMemberByAdmin,
+      updateOwnProfile,
       removeMemberByAdmin,
       getMembers,
       getMembersResult,

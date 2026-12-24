@@ -33,11 +33,16 @@ service cloud.firestore {
 
     // ── Koleksi members (FIX BUG #1) ─────────────────────────────────────────
     // superadmin, ketua_umum, dan sekretaris BOLEH membaca seluruh daftar anggota.
-    // Anggota biasa hanya boleh membaca profil miliknya sendiri.
-    // Write dibatasi untuk superadmin & ketua_umum (sekretaris lewat member_requests).
+    // Anggota biasa hanya boleh membaca profil miliknya sendiri & mengedit field profil dasar.
+    // Perubahan role/status/email/joinedAt tetap dibatasi untuk superadmin & ketua_umum.
     match /members/{memberId} {
       allow read: if isStaff() || (isSignedIn() && request.auth.uid == memberId);
-      allow create, update, delete: if isSuperAdmin() || isKetua();
+      allow create, delete: if isSuperAdmin() || isKetua();
+      allow update: if isSuperAdmin() || isKetua() || (
+        isSignedIn() &&
+        request.auth.uid == memberId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'birthDate', 'gender', 'updatedAt'])
+      );
     }
 
     // ── Permohonan anggota (Sekretaris -> Ketua Umum) ────────────────────────

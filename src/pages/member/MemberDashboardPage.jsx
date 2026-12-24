@@ -8,6 +8,7 @@ import { useMemberAuth }              from '@/contexts/MemberAuthContext';
 import { useKebaktianStore }          from '@/hooks/useKebaktianStore';
 import { useInternalActivitiesStore } from '@/hooks/useInternalActivitiesStore';
 import { ChangePasswordForm }         from '@/components/ChangePasswordForm';
+import { MemberProfilePanel }         from './components/MemberProfilePanel';
 import { KebaktianScheduleView }      from './components/KebaktianScheduleView';
 import { KebaktianDutyView }          from './components/KebaktianDutyView';
 import pmvmjGif from '@/assets/PMVMJ.gif';
@@ -19,52 +20,6 @@ const NAV = [
   { id: 'aktivitas', label: 'Aktivitas Internal', icon: Zap          },
   { id: 'password',  label: 'Ganti Password',     icon: KeyRound     },
 ];
-
-function ProfilPanel({ member }) {
-  const infoRows = [
-    ['Nama Lengkap',  member?.name      || '—'],
-    ['Email',         member?.email     || '—'],
-    ['No. Telepon',   member?.phone     || '—'],
-    ['Tanggal Lahir', member?.birthDate || '—'],
-    ['Jenis Kelamin', member?.gender    || '—'],
-    ['Bergabung',     member?.joinedAt  || '—'],
-    ['Status',        member?.status    || 'active'],
-  ];
-
-  return (
-    <div className="max-w-xl space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-white">Profil Anggota</h2>
-        <p className="text-xs text-neutral-400 mt-0.5">Informasi akun anggota PMVMJ kamu.</p>
-      </div>
-
-      <div className="bg-gradient-to-br from-amber-500/10 to-yellow-400/5 border border-amber-500/20 rounded-2xl p-6 flex items-center gap-4">
-        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-500 to-yellow-400 flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-500/20">
-          <span className="text-neutral-900 font-black text-2xl">
-            {String(member?.name || 'A').charAt(0).toUpperCase()}
-          </span>
-        </div>
-        <div className="min-w-0">
-          <h3 className="text-lg font-bold text-white truncate">{member?.name}</h3>
-          <p className="text-xs text-neutral-400 truncate">{member?.email}</p>
-          <div className="mt-2 inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 text-xs font-medium px-2.5 py-0.5 rounded-full">
-            <CheckCircle2 className="w-3 h-3" />
-            <span className="capitalize">{member?.role?.replace('_', ' ') ?? 'Anggota PMV'}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-neutral-800 border border-neutral-700 rounded-2xl overflow-hidden divide-y divide-neutral-700/50">
-        {infoRows.map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between px-5 py-3.5 text-sm">
-            <span className="text-neutral-400 text-xs">{label}</span>
-            <span className="text-neutral-100 font-medium text-xs text-right">{value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function AktivitasPanel({ member }) {
   const {
@@ -276,10 +231,13 @@ function SidebarContent({ activePanel, member, onNav, onLogout }) {
 export default function MemberDashboardPage() {
   const { member, logout } = useMemberAuth();
   const { schedules, duties, loading: kebaktianLoading } = useKebaktianStore();
+  const { activities, getAttendanceForMember } = useInternalActivitiesStore();
   const navigate = useNavigate();
 
   const [activePanel, setActivePanel] = useState('profil');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const myAttendance = member?.id ? getAttendanceForMember(member.id) : [];
 
   const handleLogout = async () => {
     await logout();
@@ -309,7 +267,16 @@ export default function MemberDashboardPage() {
           </div>
         </div>
       );
-      default:          return <ProfilPanel member={member} />;
+      default:          return (
+        <MemberProfilePanel
+          member={member}
+          schedules={schedules}
+          duties={duties}
+          activities={activities}
+          myAttendance={myAttendance}
+          onNavigateTab={handleNav}
+        />
+      );
     }
   };
 
