@@ -214,11 +214,15 @@ export function MemberManagementPanel() {
         return;
       }
       const normalizedEmail = form.email.trim().toLowerCase();
-      const existsInMembers = members.some(
+      setSaving(true);
+      const freshMembersRes = await getMembersResult();
+      const memberPool = freshMembersRes.success ? freshMembersRes.data : members;
+      const existsInMembers = memberPool.some(
         (m) => String(m.email ?? '').trim().toLowerCase() === normalizedEmail
       );
       if (existsInMembers) {
-        setFormError(`Email "${normalizedEmail}" sudah terdaftar di database.`);
+        setSaving(false);
+        setFormError(`Email "${normalizedEmail}" sudah terdaftar.`);
         return;
       }
       const existsInPending = requests.some(
@@ -228,7 +232,8 @@ export function MemberManagementPanel() {
           String(r.memberData?.email ?? '').trim().toLowerCase() === normalizedEmail
       );
       if (existsInPending) {
-        setFormError(`Pengajuan untuk email "${normalizedEmail}" masih menunggu persetujuan Ketua Umum.`);
+        setSaving(false);
+        setFormError(`Pengajuan untuk email "${normalizedEmail}" sudah terdaftar dan masih menunggu persetujuan Ketua Umum.`);
         return;
       }
       // Bug Fix #7: Jangan simpan password plaintext ke Firestore
@@ -245,8 +250,8 @@ export function MemberManagementPanel() {
       if (!actionTarget) return;
       payload.memberId   = actionTarget.id;
       payload.memberName = actionTarget.name;
+      setSaving(true);
     }
-    setSaving(true);
     const res = await submitRequest(payload);
     setSaving(false);
     if (res && !res.success) {

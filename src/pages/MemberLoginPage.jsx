@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   Eye, EyeOff, Lock, Mail, Users, AlertCircle,
   CheckCircle2, LogOut, ChevronRight, Info,
@@ -51,6 +51,7 @@ function PasswordInput({ value, onChange }) {
 
 function LoginForm() {
   const { login } = useMemberAuth();
+  const navigate  = useNavigate();
   const [form, setForm]               = useState({ email: '', password: '' });
   const [error, setError]             = useState('');
   const [loading, setLoading]         = useState(false);
@@ -67,7 +68,11 @@ function LoginForm() {
     setLoading(true);
     const result = await login(form);
     setLoading(false);
-    if (!result.success) setError(result.message);
+    if (result.success) {
+      navigate('/dashboard', { replace: true });
+    } else {
+      setError(result.message);
+    }
   };
 
   const handleResetSubmit = async (e) => {
@@ -419,6 +424,10 @@ function MemberPortal() {
 
 export default function MemberLoginPage() {
   const { isLoggedIn, loading } = useMemberAuth();
+
+  if (!loading && isLoggedIn) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-neutral-950 via-neutral-900 to-stone-950 flex items-center justify-center p-4 relative overflow-hidden">

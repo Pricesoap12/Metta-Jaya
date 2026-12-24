@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Newspaper, CalendarDays, Images, Activity,
-  Clock, Users, ClipboardList, Mail, Zap, KeyRound, LogOut, Menu, X, ExternalLink, Database,
+  Clock, Users, ClipboardList, Mail, Zap, KeyRound, LogOut, Menu, X, ExternalLink, Database, CalendarCheck2,
 } from 'lucide-react';
 import { usePengurusAuth }    from '@/contexts/PengurusAuthContext';
 import { useSiteContent }     from '@/contexts/SiteContentContext';
@@ -15,6 +15,7 @@ import { GalleryPanel }            from '@/pages/admin/panels/GalleryPanel';
 import { ActivitiesPanel }         from '@/pages/admin/panels/ActivitiesPanel';
 import { TimelinePanel }           from '@/pages/admin/panels/TimelinePanel';
 import { MessagesPanel }           from '@/pages/admin/panels/MessagesPanel';
+import { KebaktianManagementPanel } from '@/pages/admin/panels/KebaktianManagementPanel';
 import { MemberManagementPanel }   from './panels/MemberManagementPanel';
 import { RequestsPanel }           from './panels/RequestsPanel';
 import { InternalActivitiesPanel } from './panels/InternalActivitiesPanel';
@@ -28,6 +29,7 @@ const NAV_ALL = [
   { id: 'activities',          label: 'Aktivitas Umum',     icon: Activity,        roles: ['ketua_umum', 'sekretaris'] },
   { id: 'timeline',            label: 'Timeline',           icon: Clock,           roles: ['ketua_umum', 'sekretaris'] },
   { id: 'internal-activities', label: 'Aktivitas Internal', icon: Zap,             roles: ['ketua_umum', 'sekretaris'] },
+  { id: 'kebaktian',           label: 'Kebaktian',          icon: CalendarCheck2,  roles: ['ketua_umum', 'sekretaris'] },
   { id: 'members',             label: 'Kelola Anggota',     icon: Users,           roles: ['ketua_umum', 'sekretaris'] },
   { id: 'messages',            label: 'Pesan Masuk',        icon: Mail,            roles: ['ketua_umum', 'sekretaris'] },
   { id: 'requests',            label: 'Permohonan',         icon: ClipboardList,   roles: ['ketua_umum'] }, // ketua only
@@ -172,6 +174,7 @@ export default function PengurusDashboardPage() {
       case 'activities':          return <ActivitiesPanel activities={store.activities} />;
       case 'timeline':            return <TimelinePanel timeline={store.timeline} />;
       case 'internal-activities': return <InternalActivitiesPanel />;
+      case 'kebaktian':           return <KebaktianManagementPanel />;
       case 'members':             return <MemberManagementPanel />;
       case 'messages':            return <MessagesPanel messages={store.messages} />;
       case 'requests':            return isKetua ? <RequestsPanel /> : null;

@@ -165,7 +165,7 @@ export function Navbar() {
             </span>
             {isLoggedIn && (
               <Link
-                to="/login"
+                to="/dashboard"
                 className={cn(
                   'ml-2 text-xs transition-colors',
                   useLightText ? 'hover:text-gold-400' : 'hover:text-gold-600',
@@ -279,7 +279,7 @@ export function Navbar() {
               </span>
               {isLoggedIn && (
                 <Link
-                  to="/login"
+                  to="/dashboard"
                   className="ml-2 text-xs text-[var(--color-text-muted)] hover:text-gold-500 transition-colors"
                 >
                   — Portal Anggota

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, LayoutTemplate, Newspaper, CalendarDays,
-  Images, Activity, Clock, Users, Mail, LogOut, Menu, X, ExternalLink,
+  Images, Activity, Clock, Users, Mail, LogOut, Menu, X, ExternalLink, CalendarCheck2,
 } from 'lucide-react';
 
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
@@ -17,6 +17,7 @@ import { ActivitiesPanel }  from './panels/ActivitiesPanel';
 import { TimelinePanel }    from './panels/TimelinePanel';
 import { UsersPanel }       from './panels/UsersPanel';
 import { MessagesPanel }    from './panels/MessagesPanel';
+import { KebaktianManagementPanel } from './panels/KebaktianManagementPanel';
 
 // ── Sidebar navigation items ─────────────────────────────────────────────────
 const NAV = [
@@ -27,6 +28,7 @@ const NAV = [
   { id: 'gallery',     label: 'Galeri',      icon: Images          },
   { id: 'activities',  label: 'Aktivitas',   icon: Activity        },
   { id: 'timeline',    label: 'Timeline',    icon: Clock           },
+  { id: 'kebaktian',   label: 'Kebaktian',   icon: CalendarCheck2  },
   { id: 'users',       label: 'Pengguna',    icon: Users           },
   { id: 'messages',    label: 'Pesan Masuk', icon: Mail            },
 ];
@@ -130,6 +132,7 @@ export default function AdminDashboardPage() {
       case 'gallery':    return <GalleryPanel gallery={store.gallery} />;
       case 'activities': return <ActivitiesPanel activities={store.activities} />;
       case 'timeline':   return <TimelinePanel timeline={store.timeline} />;
+      case 'kebaktian':  return <KebaktianManagementPanel />;
       case 'users':      return <UsersPanel users={store.users} />;
       case 'messages':   return <MessagesPanel messages={store.messages} />;
       default:           return <OverviewPanel store={store} />;

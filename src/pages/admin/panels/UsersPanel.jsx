@@ -107,11 +107,20 @@ export function UsersPanel({ users }) {
 
   const save = async () => {
     if (!form.name.trim() || !form.email.trim()) { setFormError('Nama dan email wajib diisi.'); return; }
+    const normalizedEmail = form.email.trim().toLowerCase();
     setSaving(true);
 
     if (modal === 'add') {
       if (!form.password || form.password.length < 6) { setFormError('Password minimal 6 karakter.'); setSaving(false); return; }
-      const r = await addMemberByAdmin({ ...form, role: form.role || 'anggota_pmv' });
+      const emailExists = dbMembers.some(
+        (m) => String(m.email ?? '').trim().toLowerCase() === normalizedEmail
+      );
+      if (emailExists) {
+        setFormError(`Email "${normalizedEmail}" sudah terdaftar.`);
+        setSaving(false);
+        return;
+      }
+      const r = await addMemberByAdmin({ ...form, email: normalizedEmail, role: form.role || 'anggota_pmv' });
       if (!r.success) { setFormError(r.message); setSaving(false); return; }
     } else {
       const patch = {

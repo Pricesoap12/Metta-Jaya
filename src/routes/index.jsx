@@ -4,6 +4,7 @@ import { MainLayout } from '@/layouts/MainLayout';
 import { PageLoader } from '@/components/PageLoader';
 import AdminRoute     from '@/pages/admin/AdminRoute';
 import PengurusRoute  from '@/pages/pengurus/PengurusRoute';
+import MemberRoute    from '@/pages/member/MemberRoute';
 
 // ─── Public pages ─────────────────────────────────────────────────────────────
 const HomePage       = lazy(() => import('@/pages/HomePage'));
@@ -23,8 +24,9 @@ const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage')
 const PengurusLoginPage     = lazy(() => import('@/pages/pengurus/PengurusLoginPage'));
 const PengurusDashboardPage = lazy(() => import('@/pages/pengurus/PengurusDashboardPage'));
 
-// ─── Member (Anggota PMV) page ────────────────────────────────────────────────
-const MemberLoginPage = lazy(() => import('@/pages/MemberLoginPage'));
+// ─── Member (Anggota PMV) pages ───────────────────────────────────────────────
+const MemberLoginPage     = lazy(() => import('@/pages/MemberLoginPage'));
+const MemberDashboardPage = lazy(() => import('@/pages/member/MemberDashboardPage'));
 
 function withSuspense(Component) {
   return (
@@ -74,6 +76,13 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ── Anggota PMV portal ──────────────────────────────────────────────────────
+  // ── Anggota PMV portal & dashboard ──────────────────────────────────────────
   { path: '/login', element: withSuspense(MemberLoginPage) },
+  {
+    path: '/dashboard',
+    element: <MemberRoute />,
+    children: [
+      { index: true, element: withSuspense(MemberDashboardPage) },
+    ],
+  },
 ]);

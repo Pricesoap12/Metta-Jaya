@@ -112,5 +112,16 @@ service cloud.firestore {
       allow delete: if isStaff();
       allow update: if isStaff();
     }
+
+    // ── Jadwal Kebaktian & Petugas Kebaktian ─────────────────────────────────
+    match /kebaktian_schedule/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    match /kebaktian_duty/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
   }
 }
