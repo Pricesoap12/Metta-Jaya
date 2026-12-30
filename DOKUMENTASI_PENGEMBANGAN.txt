@@ -1,0 +1,782 @@
+================================================================================
+  DOKUMENTASI PENGEMBANGAN — WEBSITE PMVMJ
+  Persaudaraan Muda Mudi Vihara Metta Jaya
+================================================================================
+  Versi Dokumen : 1.0
+  Tanggal       : September 2026
+  Dibuat untuk  : Pengembang lanjutan yang ingin melanjutkan proyek ini
+================================================================================
+
+DAFTAR ISI
+----------
+  1.  Gambaran Umum Proyek
+  2.  Persyaratan Sistem (Prerequisites)
+  3.  Cara Memulai di Komputer Baru
+  4.  Struktur Folder Proyek
+  5.  Teknologi yang Digunakan
+  6.  Peta URL (Route Map)
+  7.  Sistem Role dan Akun
+  8.  Cara Kerja Sistem (Arsitektur)
+  9.  Panduan Edit Konten Website
+  10. Panduan Kelola Sistem Admin
+  11. Fitur Aktivitas Internal (Anggota PMV)
+  12. Sistem Permohonan (Sekretaris → Ketua Umum)
+  13. Panduan Deploy ke GitHub Pages
+  14. Catatan Penting & Keterbatasan
+  15. Rencana Pengembangan Lanjutan (To-Do)
+
+
+================================================================================
+  BAB 1 — GAMBARAN UMUM PROYEK
+================================================================================
+
+Website PMVMJ adalah website organisasi kepemudaan Buddhis Persaudaraan Muda
+Mudi Vihara Metta Jaya. Website ini dibangun menggunakan React + Vite + Tailwind
+CSS dan di-deploy ke GitHub Pages.
+
+TUJUAN WEBSITE:
+  - Menampilkan informasi organisasi kepada publik (beranda, tentang, berita,
+    acara, galeri, kontak)
+  - Memberikan portal khusus bagi anggota PMV untuk mengikuti aktivitas internal
+  - Memberikan dashboard bagi pengurus (Ketua Umum & Sekretaris) untuk mengelola
+    konten dan anggota
+  - Memberikan dashboard penuh bagi Super Admin untuk mengelola seluruh sistem
+
+TIPE PENGGUNA:
+  1. Pengunjung Umum    — Tidak perlu login. Bisa melihat semua halaman publik.
+  2. Anggota PMV        — Login di /login. Bisa ikut Aktivitas Internal.
+  3. Sekretaris         — Login di /pengurus/login. Kelola konten + ajukan permohonan.
+  4. Ketua Umum         — Login di /pengurus/login. Kelola konten + approve permohonan.
+  5. Super Admin        — Login di /admin/login. Full akses ke semua fitur.
+
+
+================================================================================
+  BAB 2 — PERSYARATAN SISTEM (PREREQUISITES)
+================================================================================
+
+Sebelum memulai pengembangan, pastikan komputer sudah memiliki:
+
+  [ ] Node.js versi 18 atau lebih baru
+      Download: https://nodejs.org/
+      Cek versi: ketik  node --version  di terminal
+
+  [ ] Git
+      Download: https://git-scm.com/
+      Cek: ketik  git --version  di terminal
+
+  [ ] VS Code (disarankan)
+      Download: https://code.visualstudio.com/
+
+  [ ] Extension VS Code yang disarankan:
+      - ESLint
+      - Prettier
+      - Tailwind CSS IntelliSense
+      - ES7+ React/Redux/React-Native snippets
+
+  TIDAK perlu menginstall:
+  - Database (proyek ini tidak pakai backend/database)
+  - PHP, Python, atau runtime lain
+  - Docker
+
+
+================================================================================
+  BAB 3 — CARA MEMULAI DI KOMPUTER BARU
+================================================================================
+
+LANGKAH 1: Copy atau Clone Proyek
+----------------------------------
+  OPSI A — Dari folder yang sudah ada (copy manual):
+    1. Copy seluruh folder pmvmj-website ke komputer baru
+    2. Pastikan folder node_modules TIDAK ikut dicopy
+       (node_modules berisi ratusan ribu file, tidak efisien untuk dicopy)
+
+  OPSI B — Dari Git repository:
+    1. Buka terminal
+    2. Jalankan:
+       git clone https://github.com/[username]/[repository-name].git
+       cd pmvmj-website
+
+LANGKAH 2: Install Dependencies
+---------------------------------
+  Buka terminal, masuk ke folder proyek, lalu jalankan:
+
+    npm install
+
+  Perintah ini akan membaca file package.json dan mengunduh semua
+  library yang dibutuhkan ke dalam folder node_modules.
+  Proses ini membutuhkan koneksi internet dan memakan waktu 1-3 menit.
+
+LANGKAH 3: Jalankan Development Server
+----------------------------------------
+    npm run dev
+
+  Setelah berhasil, terminal akan menampilkan:
+    VITE v5.x.x  ready in xxx ms
+    ➜  Local:   http://localhost:3000/
+
+  Buka browser dan akses: http://localhost:3000
+
+  Website akan otomatis refresh setiap kali kamu menyimpan perubahan file.
+
+LANGKAH 4: Buka dengan VS Code
+--------------------------------
+  Dari terminal (di dalam folder proyek):
+    code .
+
+  Atau buka VS Code → File → Open Folder → pilih folder pmvmj-website
+
+
+PERINTAH-PERINTAH PENTING:
+----------------------------
+  npm run dev       → Jalankan server development (untuk coding)
+  npm run build     → Build untuk production (siap deploy)
+  npm run preview   → Preview hasil build di browser
+  npm run lint      → Cek error kode
+
+
+================================================================================
+  BAB 4 — STRUKTUR FOLDER PROYEK
+================================================================================
+
+pmvmj-website/
+├── src/
+│   ├── App.jsx                   → Root component. Tempat semua Provider dibungkus.
+│   ├── main.jsx                  → Entry point React.
+│   │
+│   ├── assets/                   → Gambar, logo, dan file statis lainnya.
+│   │   ├── PMVMJ.gif             → Logo animasi PMVMJ (dipakai di Navbar & login page)
+│   │   ├── hero-1.jpg            → Foto hero carousel slide 1
+│   │   └── hero-2.jpg            → Foto hero carousel slide 2
+│   │
+│   ├── components/               → Komponen UI yang dipakai di beberapa halaman.
+│   │   ├── Navbar.jsx            → Navigasi bar atas
+│   │   ├── Footer.jsx            → Footer
+│   │   ├── HeroCarousel.jsx      → Carousel di halaman utama
+│   │   ├── icons/
+│   │   │   └── TikTokIcon.jsx    → Custom SVG icon TikTok
+│   │   └── ui/                   → Komponen UI dasar (Button, Card, Badge, dll)
+│   │
+│   ├── config/
+│   │   └── site.js               → KONFIGURASI UTAMA: nama org, email, medsos, SEO
+│   │
+│   ├── constants/
+│   │   └── navigation.js         → Daftar menu navigasi website
+│   │
+│   ├── contexts/                 → Global state (React Context)
+│   │   ├── ThemeContext.jsx       → Dark/Light mode
+│   │   ├── LanguageContext.jsx    → Bahasa (ID/EN)
+│   │   ├── AdminAuthContext.jsx   → Autentikasi Super Admin
+│   │   ├── PengurusAuthContext.jsx→ Autentikasi Ketua Umum & Sekretaris
+│   │   └── MemberAuthContext.jsx  → Autentikasi Anggota PMV
+│   │
+│   ├── data/                     → Semua konten/data website (edit di sini!)
+│   │   ├── hero.js               → Slide carousel homepage
+│   │   ├── news.js               → Artikel berita
+│   │   ├── events.js             → Acara/event
+│   │   ├── gallery.js            → Foto galeri
+│   │   ├── activities.js         → Kartu aktivitas di homepage
+│   │   └── timeline.js           → Sejarah organisasi
+│   │
+│   ├── hooks/                    → Custom React hooks
+│   │   ├── useAdminStore.js       → State management untuk admin dashboard
+│   │   ├── useInternalActivitiesStore.js → State untuk Aktivitas Internal
+│   │   ├── useTranslation.js      → Fungsi terjemahan t('key')
+│   │   ├── useLanguage.js         → Akses context bahasa
+│   │   ├── useTheme.js            → Akses context tema
+│   │   ├── useScrollPosition.js   → Deteksi posisi scroll
+│   │   └── useMediaQuery.js       → Deteksi ukuran layar
+│   │
+│   ├── layouts/
+│   │   └── MainLayout.jsx         → Shell halaman publik (Navbar + Outlet + Footer)
+│   │
+│   ├── locales/                  → File terjemahan (teks website)
+│   │   ├── id.json               → Semua teks dalam Bahasa Indonesia
+│   │   ├── en.json               → Semua teks dalam Bahasa Inggris
+│   │   └── LOCALES_GUIDE.md      → Panduan edit terjemahan
+│   │
+│   ├── pages/                    → Satu file = satu halaman website
+│   │   ├── HomePage.jsx          → Halaman beranda (/)
+│   │   ├── AboutPage.jsx         → Tentang Kami (/about)
+│   │   ├── NewsPage.jsx          → Berita (/news)
+│   │   ├── EventsPage.jsx        → Acara (/events)
+│   │   ├── GalleryPage.jsx       → Galeri (/gallery)
+│   │   ├── ContactPage.jsx       → Kontak (/contact)
+│   │   ├── NotFoundPage.jsx      → Halaman 404
+│   │   ├── MemberLoginPage.jsx   → Portal Anggota PMV (/login)
+│   │   │
+│   │   ├── admin/                → Super Admin area (/admin/*)
+│   │   │   ├── AdminLoginPage.jsx
+│   │   │   ├── AdminDashboardPage.jsx
+│   │   │   ├── AdminRoute.jsx     → Route guard (redirect jika belum login)
+│   │   │   ├── components/        → Modal, Table, FormField reusable
+│   │   │   └── panels/            → Satu panel = satu tab di dashboard
+│   │   │       ├── OverviewPanel.jsx
+│   │   │       ├── HeroPanel.jsx
+│   │   │       ├── NewsPanel.jsx
+│   │   │       ├── EventsPanel.jsx
+│   │   │       ├── GalleryPanel.jsx
+│   │   │       ├── ActivitiesPanel.jsx
+│   │   │       ├── TimelinePanel.jsx
+│   │   │       └── UsersPanel.jsx
+│   │   │
+│   │   └── pengurus/             → Dashboard Pengurus (/pengurus/*)
+│   │       ├── PengurusLoginPage.jsx
+│   │       ├── PengurusDashboardPage.jsx
+│   │       ├── PengurusRoute.jsx
+│   │       └── panels/
+│   │           ├── MemberManagementPanel.jsx
+│   │           ├── RequestsPanel.jsx
+│   │           └── InternalActivitiesPanel.jsx
+│   │
+│   ├── routes/
+│   │   └── index.jsx             → Definisi semua URL/route
+│   │
+│   ├── styles/
+│   │   └── globals.css           → CSS global, CSS variable tema
+│   │
+│   └── utils/
+│       ├── cn.js                 → Helper untuk className conditional
+│       ├── formatDate.js         → Helper format tanggal
+│       └── index.js              → Re-export utilities
+│
+├── public/                       → File yang langsung diakses browser
+│   ├── favicon.svg
+│   ├── CNAME                     → Domain kustom untuk GitHub Pages
+│   ├── 404.html                  → Fallback SPA routing
+│   └── _redirects                → Redirect rules
+│
+├── .github/
+│   └── workflows/
+│       └── deploy.yml            → GitHub Actions: auto-deploy ke GitHub Pages
+│
+├── package.json                  → Daftar dependencies dan perintah npm
+├── vite.config.js                → Konfigurasi Vite (bundler)
+├── tailwind.config.js            → Konfigurasi warna dan tema Tailwind CSS
+├── postcss.config.js             → PostCSS (dibutuhkan Tailwind)
+└── .eslintrc.cjs                 → Konfigurasi linting kode
+
+
+================================================================================
+  BAB 5 — TEKNOLOGI YANG DIGUNAKAN
+================================================================================
+
+FRAMEWORK & LIBRARY UTAMA:
+  React 18.3.1        → Framework UI
+  React Router v6     → Routing (navigasi antar halaman)
+  Vite 5.3.1          → Build tool & dev server
+  Tailwind CSS 3.4.4  → Utility-first CSS framework
+  Framer Motion 11    → Animasi
+  Lucide React 0.395  → Library icon SVG
+
+TIDAK ADA:
+  - Backend server
+  - Database (MySQL, PostgreSQL, MongoDB, dll)
+  - REST API atau GraphQL
+  - Firebase, Supabase, atau cloud service lain
+  - Authentication library pihak ketiga (JWT, OAuth, dll)
+
+CATATAN: Semua "database" dalam proyek ini menggunakan localStorage browser
+dan in-memory React state. Data TIDAK tersimpan di server manapun.
+
+
+================================================================================
+  BAB 6 — PETA URL (ROUTE MAP)
+================================================================================
+
+  HALAMAN PUBLIK (bisa diakses siapa saja):
+  ------------------------------------------
+  /                   → Beranda
+  /about              → Tentang Kami
+  /news               → Berita
+  /events             → Acara & Event
+  /gallery            → Galeri Foto
+  /contact            → Kontak
+  /login              → Portal Anggota PMV (tidak ada link publik ke sini)
+
+  SUPER ADMIN (tersembunyi dari publik):
+  ----------------------------------------
+  /admin              → Redirect ke /admin/login
+  /admin/login        → Halaman login Super Admin
+  /admin/dashboard    → Dashboard Super Admin
+
+  PENGURUS (tersembunyi dari publik):
+  -------------------------------------
+  /pengurus           → Redirect ke /pengurus/login
+  /pengurus/login     → Halaman login Ketua Umum & Sekretaris
+  /pengurus/dashboard → Dashboard Pengurus
+
+  CATATAN: URL /login, /pengurus/login, dan /admin/login TIDAK memiliki link
+  dari website publik. Harus diakses dengan mengetik URL secara langsung.
+
+
+================================================================================
+  BAB 7 — SISTEM ROLE DAN AKUN
+================================================================================
+
+ADA 5 ROLE DALAM SISTEM:
+--------------------------
+
+  1. SUPER ADMIN
+     URL Login  : /admin/login
+     Username   : superadmin
+     Password   : pmvmj@admin2025
+     Akses      : Full CRUD semua konten + kelola semua akun
+     Dashboard  : /admin/dashboard
+     Panel yang tersedia:
+       - Overview (statistik)
+       - Hero Slides
+       - Berita
+       - Events
+       - Galeri
+       - Aktivitas (umum/homepage)
+       - Timeline
+       - Pengguna (semua akun termasuk anggota PMV)
+
+  2. KETUA UMUM
+     URL Login  : /pengurus/login
+     Username   : ketua.umum
+     Password   : pmvmj@ketua2025
+     Akses      : CRUD konten + kelola anggota PMV langsung + approve permohonan
+     Dashboard  : /pengurus/dashboard
+     Panel yang tersedia:
+       - Overview
+       - Berita, Events, Galeri, Aktivitas Umum, Timeline
+       - Aktivitas Internal (buat & kelola)
+       - Kelola Anggota (tambah/edit/hapus langsung)
+       - Permohonan (approve/reject permohonan dari Sekretaris)
+
+  3. SEKRETARIS
+     URL Login  : /pengurus/login
+     Username   : sekretaris
+     Password   : pmvmj@sekretaris2025
+     Akses      : CRUD konten + ajukan permohonan anggota (harus disetujui Ketua)
+     Dashboard  : /pengurus/dashboard
+     Panel yang tersedia:
+       - Overview
+       - Berita, Events, Galeri, Aktivitas Umum, Timeline
+       - Aktivitas Internal (buat & kelola)
+       - Kelola Anggota (hanya AJUKAN permohonan, tidak bisa langsung eksekusi)
+       - TIDAK ADA panel Permohonan (hanya Ketua yang bisa approve)
+
+  4. ANGGOTA PMV (anggota_pmv)
+     URL Login  : /login
+     Cara akses : Email dan password yang diberikan oleh admin/Ketua Umum
+     Akses      : Login, lihat profil, ikut Aktivitas Internal
+     Dibuat oleh: Super Admin atau Ketua Umum dari dashboard masing-masing
+
+  5. PENGUNJUNG UMUM
+     Tidak perlu akun. Bisa lihat semua halaman publik.
+
+CARA MENAMBAH ANGGOTA PMV BARU:
+---------------------------------
+  Opsi 1 — Via Super Admin Dashboard:
+    1. Login ke /admin/login
+    2. Masuk ke panel "Pengguna"
+    3. Klik "Tambah Anggota"
+    4. Isi semua data termasuk EMAIL dan PASSWORD
+    5. Klik Simpan
+    6. Anggota bisa langsung login di /login dengan email & password tersebut
+
+  Opsi 2 — Via Ketua Umum Dashboard:
+    1. Login ke /pengurus/login dengan akun ketua.umum
+    2. Masuk ke panel "Kelola Anggota"
+    3. Klik "Tambah Anggota"
+    4. Isi data anggota
+    5. Klik Tambah
+
+PENTING: Anggota PMV TIDAK BISA mendaftar sendiri. Akun harus dibuat oleh admin
+atau Ketua Umum. Ini adalah kebijakan yang disengaja.
+
+
+================================================================================
+  BAB 8 — CARA KERJA SISTEM (ARSITEKTUR)
+================================================================================
+
+PENYIMPANAN DATA:
+------------------
+  Proyek ini TIDAK menggunakan database server. Data disimpan di dua tempat:
+
+  A. File JavaScript (src/data/*.js)
+     - Data permanen yang ter-hardcode
+     - Berisi: slide hero, berita awal, events awal, galeri, aktivitas, timeline
+     - Data ini TIDAK berubah ketika admin mengedit via dashboard
+     - Untuk mengubah secara permanen, file .js harus diedit langsung
+
+  B. localStorage Browser
+     - Data yang bisa berubah saat runtime
+     - Berisi: akun anggota PMV, sesi login, aktivitas internal, riwayat kehadiran,
+       permohonan dari sekretaris
+     - Data ini HANYA ada di browser tempat data dibuat
+     - Jika browser dibersihkan (clear cache) atau membuka di browser lain,
+       data akan hilang / tidak ada
+
+  C. In-Memory React State (useAdminStore, useAdminAuth, dll)
+     - Data sementara selama sesi browser
+     - Perubahan via dashboard admin (tambah berita, edit event, dll) HILANG
+       ketika halaman di-refresh
+     - Ini adalah keterbatasan saat ini karena tidak ada backend
+
+ALUR AUTENTIKASI:
+------------------
+  Super Admin  → AdminAuthContext   → hardcoded di AdminAuthContext.jsx
+  Pengurus     → PengurusAuthContext → hardcoded di PengurusAuthContext.jsx
+  Anggota PMV  → MemberAuthContext  → disimpan di localStorage 'pmvmj-members'
+
+PROVIDER HIERARCHY (App.jsx):
+------------------------------
+  ThemeProvider
+    LanguageProvider
+      AdminAuthProvider
+        PengurusAuthProvider
+          MemberAuthProvider
+            RouterProvider
+
+LOKASI KUNCI localStorage:
+----------------------------
+  'pmvmj-admin-session'      → Sesi Super Admin yang sedang login
+  'pmvmj-pengurus-session'   → Sesi Ketua/Sekretaris yang sedang login
+  'pmvmj-member-session'     → Sesi Anggota PMV yang sedang login
+  'pmvmj-members'            → Daftar semua akun Anggota PMV
+  'pmvmj-internal-activities'→ Daftar Aktivitas Internal
+  'pmvmj-attendance'         → Riwayat kehadiran semua anggota
+  'pmvmj-member-requests'    → Permohonan Sekretaris ke Ketua Umum
+  'pmvmj-language'           → Preferensi bahasa (id/en)
+  'pmvmj-theme'              → Preferensi tema (dark/light)
+
+
+================================================================================
+  BAB 9 — PANDUAN EDIT KONTEN WEBSITE
+================================================================================
+
+Semua konten website dikelola dari file di folder src/data/ dan src/config/.
+Perubahan pada file ini akan langsung terlihat setelah npm run dev dijalankan ulang
+(atau langsung kalau sudah running karena Vite hot-reload).
+
+--- UBAH NAMA ORGANISASI / SLOGAN / EMAIL ---
+  File  : src/config/site.js
+  Bagian: ORGANIZATION (nama, slogan, tagline, deskripsi)
+          CONTACT (email, alamat, Google Maps URL)
+
+--- UBAH MENU NAVIGASI ---
+  File  : src/constants/navigation.js
+  Cara  : Tambah/hapus/ubah urutan objek di array NAV_LINKS
+  Setiap item: { to: '/url', labelKey: 'nav.kunci', end: false }
+  Catatan: Label teks ada di src/locales/id.json dan en.json
+
+--- UBAH MEDIA SOSIAL ---
+  File  : src/config/site.js
+  Bagian: SOCIAL_LINKS
+
+--- UBAH SLIDE HERO ---
+  File  : src/data/hero.js
+  Cara  : Edit array HERO_SLIDES
+  Untuk ganti foto: import foto baru di bagian atas file, lalu set bg: namaFoto
+
+--- TAMBAH/EDIT/HAPUS BERITA ---
+  File  : src/data/news.js
+  Cara  : Edit array NEWS
+  Untuk artikel featured: set featured: true (hanya satu artikel boleh featured)
+  Tambah artikel baru: copy objek yang ada, paste di atas (indeks 0), ubah id dan konten
+
+--- TAMBAH/EDIT/HAPUS ACARA (EVENTS) ---
+  File  : src/data/events.js
+  Cara  : Edit array EVENTS
+  Status: 'upcoming' (tampil di Upcoming), 'past' (tampil di Past Events)
+
+--- TAMBAH/EDIT FOTO GALERI ---
+  File  : src/data/gallery.js
+  Cara  : Edit array GALLERY
+  Foto  : Simpan file gambar di src/assets/gallery/
+          Import di bagian atas file: import nama from '@/assets/gallery/file.jpg'
+          Set image: nama
+
+--- EDIT SEJARAH ORGANISASI (TIMELINE) ---
+  File  : src/data/timeline.js
+  Cara  : Edit array TIMELINE
+
+--- UBAH TEKS WEBSITE (TERJEMAHAN) ---
+  Folder: src/locales/
+  File  : id.json (Indonesia) dan en.json (Inggris)
+  Cara  : Cari kunci yang ingin diubah, edit nilainya
+  Panduan lengkap: baca src/locales/LOCALES_GUIDE.md
+
+--- GANTI LOGO ---
+  File  : src/assets/PMVMJ.gif
+  Cara  : Ganti file tersebut dengan logo baru, pastikan nama file sama (PMVMJ.gif)
+          Atau ganti nama file dan update import di Navbar.jsx dan file login
+
+
+================================================================================
+  BAB 10 — PANDUAN KELOLA SISTEM ADMIN
+================================================================================
+
+--- LOGIN SUPER ADMIN ---
+  1. Buka browser, ketik: http://localhost:3000/admin/login (development)
+     atau https://www.pmvmettajaya.my.id/admin/login (production)
+  2. Username: superadmin
+  3. Password: pmvmj@admin2025
+  4. Klik "Masuk ke Dashboard"
+
+--- FITUR DI DASHBOARD SUPER ADMIN ---
+  Overview     : Ringkasan statistik semua konten
+  Hero Slides  : Kelola slide foto di halaman beranda
+  Berita       : CRUD artikel berita
+  Events       : CRUD acara/kegiatan
+  Galeri       : CRUD foto galeri + kategori
+  Aktivitas    : Kelola kartu aktivitas di homepage (BUKAN Aktivitas Internal)
+  Timeline     : Kelola sejarah organisasi
+  Pengguna     : Lihat semua akun + tambah/edit/hapus Anggota PMV
+
+--- LOGIN DASHBOARD PENGURUS ---
+  1. Buka: /pengurus/login
+  2. Masuk sebagai Ketua Umum atau Sekretaris (lihat Bab 7 untuk credentials)
+  3. Tampilan dashboard berbeda berdasarkan role
+
+--- UBAH PASSWORD ADMIN ---
+  SUPER ADMIN:
+    File: src/contexts/AdminAuthContext.jsx
+    Cari: const SUPER_ADMIN = { password: 'pmvmj@admin2025', ... }
+    Ubah nilai password
+
+  KETUA UMUM / SEKRETARIS:
+    File: src/contexts/PengurusAuthContext.jsx
+    Cari: const PENGURUS_ACCOUNTS = [...]
+    Ubah nilai password di objek yang sesuai
+
+
+================================================================================
+  BAB 11 — FITUR AKTIVITAS INTERNAL (ANGGOTA PMV)
+================================================================================
+
+Aktivitas Internal adalah fitur khusus yang berbeda dari acara publik di halaman
+Events. Aktivitas Internal bersifat privat dan hanya bisa diikuti oleh Anggota PMV.
+
+CARA KERJA:
+-----------
+  1. Ketua Umum atau Sekretaris membuat Aktivitas baru di dashboard pengurus
+     (panel "Aktivitas Internal")
+  2. Aktivitas dengan status "Terbuka" akan muncul di portal Anggota PMV
+  3. Anggota PMV login di /login, masuk ke tab "Aktivitas"
+  4. Anggota klik "Isi Kehadiran" dan isi form singkat
+  5. Kehadiran tercatat dan bisa dilihat di dashboard pengurus
+
+STRUKTUR DATA AKTIVITAS:
+-------------------------
+  id          : Nomor unik (otomatis)
+  title       : Judul aktivitas
+  description : Deskripsi
+  date        : Tanggal (YYYY-MM-DD)
+  location    : Lokasi
+  status      : 'open' (anggota bisa isi kehadiran) atau 'closed'
+  maxAttendees: Jumlah maksimal peserta
+  createdBy   : Role yang membuat ('ketua_umum' atau 'sekretaris')
+
+CARA LIHAT DAFTAR HADIR:
+--------------------------
+  1. Login ke /pengurus/login
+  2. Buka panel "Aktivitas Internal"
+  3. Klik ikon mata (👁) di baris aktivitas yang ingin dilihat
+  4. Modal "Kehadiran" akan terbuka berisi tabel nama, email, keterangan, waktu submit
+
+DATA DISIMPAN DI:
+------------------
+  localStorage 'pmvmj-internal-activities' → daftar aktivitas
+  localStorage 'pmvmj-attendance'           → riwayat kehadiran
+
+
+================================================================================
+  BAB 12 — SISTEM PERMOHONAN (SEKRETARIS → KETUA UMUM)
+================================================================================
+
+KAPAN DIGUNAKAN:
+  Ketika Sekretaris ingin menambahkan, menonaktifkan, atau menghapus akun
+  Anggota PMV, ia tidak bisa langsung melakukannya. Ia harus mengajukan
+  permohonan yang harus disetujui oleh Ketua Umum.
+
+ALUR PROSES:
+  1. SEKRETARIS:
+     - Login ke /pengurus/login
+     - Buka panel "Kelola Anggota"
+     - Klik "Ajukan Tambah" untuk menambah anggota baru, ATAU
+       klik ikon hapus pada anggota yang ada, lalu pilih tipe (nonaktifkan/hapus)
+     - Isi form permohonan termasuk alasan
+     - Klik "Kirim Permohonan"
+     - Status permohonan tampil di bawah form: pending/approved/rejected
+
+  2. KETUA UMUM:
+     - Login ke /pengurus/login
+     - Di sidebar ada badge angka merah jika ada permohonan pending
+     - Buka panel "Permohonan"
+     - Lihat detail setiap permohonan
+     - Klik "Setujui" → tindakan langsung dieksekusi (akun dibuat/dinonaktifkan/dihapus)
+     - Klik "Tolak" → isi catatan alasan penolakan
+
+DATA DISIMPAN DI:
+  localStorage 'pmvmj-member-requests'
+
+
+================================================================================
+  BAB 13 — PANDUAN DEPLOY KE GITHUB PAGES
+================================================================================
+
+Proyek ini sudah dikonfigurasi untuk auto-deploy ke GitHub Pages menggunakan
+GitHub Actions. File konfigurasi ada di: .github/workflows/deploy.yml
+
+SETUP PERTAMA KALI:
+--------------------
+  1. Buat akun GitHub jika belum ada: https://github.com
+  2. Buat repository baru (private atau public)
+  3. Push kode ke repository:
+       git init
+       git add .
+       git commit -m "Initial commit"
+       git remote add origin https://github.com/[username]/[repo-name].git
+       git push -u origin main
+
+  4. Di GitHub → Settings → Pages:
+     - Source: "GitHub Actions"
+
+  5. Setiap kali push ke branch main, website otomatis di-build dan deploy.
+
+DOMAIN KUSTOM (sudah dikonfigurasi):
+--------------------------------------
+  Domain: www.pmvmettajaya.my.id
+  File  : public/CNAME berisi "www.pmvmettajaya.my.id"
+
+  Jika domain berubah:
+  1. Edit file public/CNAME, ganti isinya dengan domain baru
+  2. Di GitHub → Settings → Pages → Custom domain → masukkan domain baru
+  3. Di pengelola domain (DNS), tambahkan CNAME record:
+     www → [username].github.io
+
+BUILD MANUAL (tanpa GitHub Actions):
+--------------------------------------
+  1. npm run build
+  2. Folder dist/ berisi semua file siap deploy
+  3. Upload isi folder dist/ ke hosting apapun
+
+
+================================================================================
+  BAB 14 — CATATAN PENTING & KETERBATASAN
+================================================================================
+
+KETERBATASAN YANG PERLU DIPAHAMI:
+------------------------------------
+
+  1. TIDAK ADA PERSISTENSI DATA DASHBOARD
+     Ketika admin menambah berita atau event via dashboard, perubahan itu
+     hanya ada di memory browser saat itu. Jika halaman di-refresh atau
+     browser ditutup, data kembali ke kondisi awal dari file .js.
+
+     SOLUSI untuk masa depan: Integrasikan dengan backend
+     (Supabase, Firebase, atau server Node.js sendiri)
+
+  2. PASSWORD DISIMPAN PLAIN-TEXT
+     Password anggota PMV disimpan tanpa enkripsi di localStorage.
+     Ini HANYA cocok untuk demo/offline. Untuk production nyata,
+     gunakan backend dengan bcrypt atau argon2.
+
+  3. DATA HANYA ADA DI BROWSER LOKAL
+     Data anggota PMV yang dibuat di laptop A tidak akan ada di laptop B
+     karena disimpan di localStorage. Data tidak sinkron antar device.
+
+  4. TIDAK ADA NOTIFIKASI REAL-TIME
+     Ketua Umum tidak mendapat notifikasi otomatis ketika Sekretaris
+     mengajukan permohonan. Harus cek manual di panel Permohonan.
+
+  5. TIDAK ADA UPLOAD GAMBAR
+     Gambar harus ditambahkan langsung ke folder src/assets/ secara manual,
+     bukan via form upload di dashboard.
+
+PASSWORD DEFAULT (WAJIB DIGANTI UNTUK PRODUCTION):
+----------------------------------------------------
+  Super Admin  : pmvmj@admin2025
+  Ketua Umum   : pmvmj@ketua2025
+  Sekretaris   : pmvmj@sekretaris2025
+
+  Cara ganti: Lihat Bab 10 bagian "Ubah Password Admin"
+
+
+================================================================================
+  BAB 15 — RENCANA PENGEMBANGAN LANJUTAN (TO-DO)
+================================================================================
+
+Berikut adalah daftar fitur yang belum ada dan bisa dikembangkan:
+
+PRIORITAS TINGGI:
+-----------------
+  [ ] Integrasikan dengan backend/database sungguhan
+      Pilihan yang gratis dan mudah:
+        - Supabase (PostgreSQL + Auth + Storage, gratis tier)
+          https://supabase.com
+        - Firebase (NoSQL + Auth + Storage, gratis tier)
+          https://firebase.google.com
+
+  [ ] Enkripsi password anggota PMV (gunakan bcrypt di backend)
+
+  [ ] Sinkronisasi data antar device (butuh backend)
+
+  [ ] Notifikasi email / WhatsApp untuk permohonan anggota baru
+
+PRIORITAS SEDANG:
+-----------------
+  [ ] Upload gambar langsung dari dashboard (tanpa harus edit file .js)
+
+  [ ] Halaman detail artikel berita (/news/[slug])
+
+  [ ] Halaman detail event (/events/[slug])
+
+  [ ] Form kontak yang benar-benar mengirim email
+      (gunakan EmailJS atau Formspree yang bisa dipakai di static site)
+      https://www.emailjs.com
+
+  [ ] Fitur pencarian global (cari di berita, event, galeri sekaligus)
+
+  [ ] Panel laporan kehadiran (export ke Excel/PDF)
+
+PRIORITAS RENDAH:
+-----------------
+  [ ] Halaman profil anggota PMV yang bisa diedit sendiri
+
+  [ ] Fitur pengumuman (push notification / banner website)
+
+  [ ] Halaman program kerja tahunan
+
+  [ ] Album foto per event di galeri
+
+  [ ] Dark mode untuk halaman login anggota dan pengurus
+
+
+================================================================================
+  LAMPIRAN — RINGKASAN CEPAT UNTUK PENGEMBANG BARU
+================================================================================
+
+"Saya ingin langsung mulai, apa yang harus saya lakukan?"
+
+  1. Install Node.js → https://nodejs.org (pilih versi LTS)
+  2. Buka terminal, masuk ke folder pmvmj-website
+  3. Ketik: npm install
+  4. Ketik: npm run dev
+  5. Buka browser: http://localhost:3000
+  6. Buka VS Code: code .
+  7. Mulai edit!
+
+File-file yang paling sering diedit:
+  src/data/news.js        → Tambah berita
+  src/data/events.js      → Tambah event
+  src/data/gallery.js     → Tambah foto galeri
+  src/config/site.js      → Ubah info organisasi, medsos, email
+  src/locales/id.json     → Ubah teks website (Indonesia)
+  src/locales/en.json     → Ubah teks website (English)
+  src/assets/             → Tambah/ganti gambar
+
+Dashboard yang tersedia:
+  /admin/login            → Super Admin (username: superadmin)
+  /pengurus/login         → Ketua Umum (username: ketua.umum)
+                            Sekretaris (username: sekretaris)
+  /login                  → Anggota PMV (email & password dari admin)
+
+================================================================================
+  SELESAI — Dokumentasi PMVMJ Website v1.0
+  "Metta Jaya, Jayakanlah Metta"
+================================================================================
